@@ -1,0 +1,21 @@
+{
+  "name": "@mxt8/rooms-protocol-draft",
+  "version": "0.1.0-draft.1",
+  "private": true,
+  "description": "Connection descriptors and a working external doorway for independent MXT8 places.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "pilot": "node pilot/server.mjs",
+    "place": "node pilot/manage.mjs",
+    "schema:build": "node scripts/compile-schema.mjs",
+    "validate:examples": "node bin/mxt8-place.mjs validate examples/gallery.json examples/business-venue.json examples/personal-room.json examples/rileys-room-32.json"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

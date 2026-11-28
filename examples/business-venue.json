@@ -1,0 +1,36 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "example-venue",
+  "title": "Example Business Venue",
+  "kind": "venue",
+  "revision": "1",
+  "description": "Proposed connected-web handshake. Endpoints are documentation placeholders.",
+  "launch": {
+    "mode": "connected-web",
+    "url": "https://venue.example.org/visit",
+    "handoffUrl": "https://venue.example.org/mxt8/start"
+  },
+  "capabilities": [
+    {
+      "id": "org.mxt8.visit-handoff",
+      "major": 1,
+      "required": true
+    },
+    {
+      "id": "org.mxt8.return",
+      "major": 1,
+      "required": true
+    },
+    {
+      "id": "org.example.interactive-exhibit",
+      "major": 1,
+      "required": false
+    }
+  ],
+  "extensions": {
+    "org.example.interactive-exhibit": {
+      "description": "Locally implemented exhibit; no code is loaded by this descriptor."
+    }
+  }
+}
+

@@ -1,0 +1,13 @@
+{
+  "name": "mxt8-places-service",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-05-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "RILEYS_PILOT": "1" },
+  "durable_objects": { "bindings": [
+    { "name": "PLACES_DIRECTORY", "class_name": "PlacesDirectory" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlacesDirectory"] }]
+}
+

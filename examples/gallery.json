@@ -1,0 +1,14 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "example-gallery",
+  "title": "Example Independent Gallery",
+  "kind": "gallery",
+  "revision": "1",
+  "description": "Synthetic link-only example. No shared furniture or account access.",
+  "launch": {
+    "mode": "external-web",
+    "url": "https://gallery.example.org/visit"
+  },
+  "capabilities": []
+}
+

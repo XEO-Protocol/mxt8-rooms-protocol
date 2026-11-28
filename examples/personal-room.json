@@ -1,0 +1,15 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "example-profile",
+  "title": "Example Personal Place",
+  "kind": "profile",
+  "revision": "1",
+  "description": "Synthetic host reference. Current host-v1 prototype serves one static GLB, not arbitrary room software.",
+  "launch": {
+    "mode": "registered-host",
+    "hostProtocol": "mxt8-host-v1",
+    "publicationId": "00000000-0000-4000-8000-000000000001"
+  },
+  "capabilities": []
+}
+

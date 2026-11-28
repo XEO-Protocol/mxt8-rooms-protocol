@@ -1,0 +1,13 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "rileys-room-32",
+  "title": "Room 32",
+  "kind": "gallery",
+  "revision": "1",
+  "description": "Visit Riley’s Room 32 and explore the Forms in Motion exhibition.",
+  "launch": {
+    "mode": "external-web",
+    "url": "https://www.rileys.art/beta-gallery/?gallery=national"
+  },
+  "capabilities": []
+}

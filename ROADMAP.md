@@ -1,0 +1,33 @@
+# Build sequence and release evidence
+
+This repository prepares the contract and connection work. It does not authorise deployment or change existing product behaviour.
+
+| Step | Deliverable | Required evidence |
+| --- | --- | --- |
+| 0 — original design | Core descriptor, validator/examples, connector design and separate community model | Initial offline conformance tests |
+| 1 — reconciled baseline | Select the actual app release source and shared identity/storage owners | Preserve current production changes; reconcile the conflicting spatial/token migration histories without overwriting applied migrations |
+| 2 — small link pilot | Place registration, verified external destinations, audience-aware directory, explicit launch/return and reporting | A gallery with no shared furniture, one business venue and one personal experience connect; private listing does not misrepresent public target privacy; origin hijack/redirect/revocation cases pass |
+| 3 — delegated agent connection | Scoped API and OAuth/MCP connector | Real signup/signin/verification/consent and reconnect/revocation in selected agent hosts; duplicate/replayed operations safe; no credential disclosure |
+| 4 — connected visits and direct host | Web handoff plus separate adapter for the Mac host prototype | Correct audience, version, expiry, offline, cancellation and return; direct transfer 0 Power; two physical machines/networks; signed/notarised public Mac build |
+| 5 — optional richer capabilities | One actual Collection/object or portal-render adapter | Same service rights across engines; no mandatory furniture; isolate third-party code and measure device budgets |
+| 6 — AR and chargeable services | Supported AR adapters; independently qualified Power services | Physical iPhone/Android behaviour and authorisation; attributable costs and accepted ceilings; no automatic paid relay |
+| Parallel community preparation | Separate metadata-only catalogue and contribution process | Licence, named maintainers, branch/CI safeguards, reporting/removal, accurate review labels; never execute listed code in catalogue CI |
+
+The link pilot can progress without merging every spatial editor or finishing the crafting system. Reconcile the release baseline first, then add only the persistence the connection service needs. Do not make unrelated native format-2 geometry work a prerequisite for an external gallery link; it becomes mandatory when an adapter claims authoritative placement.
+
+## Link pilot as of 28 November 2026
+
+The standalone SQLite registry, private Worker service, operator moderation, account-bound publication and public Riley’s doorway run locally. The gallery uses an existing external engine. Business and personal destinations use the same descriptor contract. Broader interoperability, delegated account access and production release are subsequent milestones. See [the pilot guide](pilot/README.md).
+
+## First acceptance scenario
+
+A gallery built outside MXT8 registers an owned HTTPS location. A visitor selects its portal, sees the origin and opens the gallery. It has no shelves, corkboard or shared personal-room controllers. The visitor can return to MXT8. A business venue and a personal room repeat the same connection through different codebases.
+
+Then opt one destination into a scoped connected visit and one optional capability. Demonstrate that denying the extra permission leaves the base connection usable where supported.
+
+## Public opening
+
+Publishing the protocol docs can be separate from opening live registration. Publish the exact status and supported versions; do not advertise universal compatibility or a functioning connector until acceptance passes. The official builder repository is XEO-Protocol/mxt8-rooms-protocol. Its original code is available under MIT and its written specification under CC BY 4.0.
+
+No live pricing, migrations, app deployment, Power sale, hosted code execution or customer data change is part of this draft.
+

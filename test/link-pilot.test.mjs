@@ -226,10 +226,11 @@ test('DNS checks use the fixed resolver, exact TXT owner, explicit match and bou
     async (url, init) => {
       assert.equal(url.origin, 'https://cloudflare-dns.com');
       assert.equal(url.searchParams.get('name'), name);
-      assert.equal(init.redirect, 'error');
+      assert.equal(init.redirect, 'manual');
       return Response.json({ Status: status, Answer: [record] });
     };
   const txt = { type: 16, name: name + '.', data: JSON.stringify(value) };
+  await assert.rejects(checkDNS(name, value, async () => Response.redirect('https://studio.example/',302)), /dns_temporarily_unavailable/);
   assert.equal(await checkDNS(name, value, answer(txt)), true);
   assert.equal(await checkDNS(name, value, answer({ ...txt, name: 'other.example.' })), false);
   assert.equal(await checkDNS(name, value, answer({ ...txt, type: 1 })), false);

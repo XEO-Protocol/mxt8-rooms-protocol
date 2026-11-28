@@ -63,7 +63,7 @@ export async function checkDNS(name, value, fetcher = fetch) {
   try {
     const response = await fetcher(url, {
       headers: { accept: 'application/dns-json' },
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw Error();

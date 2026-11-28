@@ -1,5 +1,13 @@
 import checkSchema from './schema.generated.mjs';
 
+// Called only after descriptor validation. Direct travel supports external HTTPS links.
+export function externalLinkError(descriptor) {
+  if (descriptor.launch.mode !== 'external-web' || !negotiateCapabilities(descriptor, []).compatible) return 'unsupported_connection';
+  const value = descriptor.launch.url;
+  const url = new URL(value);
+  return url.href === value && !/[\u0000-\u0020\u007f\\]/u.test(value) ? null : 'invalid_launch_url';
+}
+
 export const MAX_DESCRIPTOR_BYTES = 32 * 1024;
 export const MAX_JSON_DEPTH = 16;
 const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);

@@ -138,6 +138,29 @@ test('only public editions appear in search; changed drafts cannot redirect an o
   assert.equal((await f.get(p.href)).status, 404);
 });
 
+test('query matches only public display fields and uses the same owner candidates as the directory', async (t) => {
+  const f = await fixture(t);
+  const text = descriptor({kind:'print-studio',description:'A quiet workshop',extensions:{'org.example.notes':{value:'private-metadata'}}});
+  const d = await (await f.create(text)).json();
+  const matches = async query => (await (await f.get('/api/places?q='+encodeURIComponent(query))).json()).places.map(p=>p.id);
+  assert.deepEqual(await matches('workshop'), []);
+  const link = await f.publish(d, 'link');
+  assert.deepEqual(await matches('workshop'), []);
+  const pub = await (await f.change(link,'publish',{audience:'public',digest:link.digest})).json();
+  for (const query of ['WORKSHOP','print-studio',' quiet ']) assert.deepEqual(await matches(query),[d.id]);
+  assert.deepEqual(await matches('private-metadata'), []);
+  assert.deepEqual(publicOwners(f.db,base+'/api/places?q=WORKSHOP',100000),[actor.owner]);
+  assert.deepEqual(publicOwners(f.db,base+'/places?q=private-metadata',100000),[]);
+  f.state.allowed = [];
+  assert.deepEqual(await matches('workshop'), []);
+  f.state.allowed = [actor.owner];
+  assert.deepEqual((await (await f.get('/api/places?q=workshop&after='+d.id)).json()).places,[]);
+  assert.equal((await f.get('/api/places?q='+'a'.repeat(101))).status,400);
+  assert.match(await (await f.get('/places?q=%3Ctext%3E')).text(),/value="&lt;text&gt;"/);
+  await f.change(pub,'withdraw');
+  assert.deepEqual(await matches('workshop'), []);
+});
+
 test('same command receipts replay across concurrent retries and changed data conflicts', async (t) => {
   const f = await fixture(t),
     key = crypto.randomUUID();

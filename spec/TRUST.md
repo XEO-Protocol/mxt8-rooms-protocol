@@ -4,6 +4,8 @@ No maintainer can guarantee that arbitrary contributed code or a changing third-
 
 ## Three separate surfaces
 
+MXT8 runs its own worlds and moderates its directory entries. A world operator is responsible for the world they host, including access, visitor conduct, content and incident response. A visitor can report an MXT8 listing from its detail page. MXT8 can remove the entry and stop resolving its directory links. Other operators can independently change the doors on their own sites. These technical controls describe who can act on each surface. Legal obligations depend on the service and applicable law.
+
 | Surface | What belongs there | Trust meaning |
 | --- | --- | --- |
 | Official protocol repository | Core contract, maintained SDK/reference code, conformance tests and reviewed releases | Officially maintained within stated scope; not a promise of defect-free software |

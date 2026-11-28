@@ -24,7 +24,7 @@ const redirect = (location) => new Response(null, { status: 303, headers: { ...h
 function page(title, body, status = 200) {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · MXT8 Rooms</title>
-  <style>*{box-sizing:border-box}body{margin:0;background:#f7f4ed;color:#251f28;font:1rem/1.55 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}nav,footer{display:flex;gap:1.4rem;flex-wrap:wrap}nav{padding-bottom:1.4rem;border-bottom:1px solid #9c9388}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:.65em 0 .35em}a{color:#342f83;text-underline-offset:.18em}article,section{background:#fffdf8;padding:1.4rem;margin:1rem 0;border:1px solid #c9c1b6;border-radius:.55rem}article h2{margin:.2em 0}a.button,button{display:inline-block;background:#322d64;color:white;padding:.72rem 1.1rem;border:0;border-radius:.35rem;font:inherit;text-decoration:none;cursor:pointer}footer{margin-top:2rem}form{margin:.8em 0}textarea,select{display:block;width:100%;padding:.65rem;margin:.4rem 0}code,dd,.origin,a{overflow-wrap:anywhere}dd{margin:0 0 .6rem}dt{font-weight:650}a:focus-visible,button:focus-visible{outline:3px solid #c24e05;outline-offset:3px}</style>
+  <style>*{box-sizing:border-box}body{margin:0;background:#f7f4ed;color:#251f28;font:1rem/1.55 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}nav,footer{display:flex;gap:1.4rem;flex-wrap:wrap}nav{padding-bottom:1.4rem;border-bottom:1px solid #9c9388}h1,h2{font-family:system-ui,sans-serif;line-height:1.1}h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:.65em 0 .35em}a{color:#342f83;text-underline-offset:.18em}article,section{background:#fffdf8;padding:1.4rem;margin:1rem 0;border:1px solid #c9c1b6;border-radius:.55rem}article h2{margin:.2em 0}a.button,button{display:inline-block;background:#322d64;color:white;padding:.72rem 1.1rem;border:0;border-radius:.35rem;font:inherit;text-decoration:none;cursor:pointer}footer{margin-top:2rem}form{margin:.8em 0}input,textarea,select{display:block;width:100%;padding:.65rem;margin:.4rem 0}.search{display:flex;align-items:center;gap:.5rem}.search input{min-width:0;flex:1}code,dd,.origin,a{overflow-wrap:anywhere}dd{margin:0 0 .6rem}dt{font-weight:650}a:focus-visible,button:focus-visible{outline:3px solid #c24e05;outline-offset:3px}</style>
   <main><nav aria-label="Rooms"><a href="/places">Connected places</a></nav><h1>${escape(title)}</h1>${body}</main></html>`,
     { status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
   );
@@ -83,24 +83,29 @@ export async function checkDNS(name, value, fetcher = fetch) {
   }
 }
 
-function directory(result, roomsUrl) {
+function directory(result, roomsUrl, query) {
   const cards = result.places
     .map(
       (p) =>
         `<article><h2><a href="${p.href}">${escape(p.title)}</a></h2><p>${escape(p.description)}</p><span class="origin">${escape(p.origin)}</span></article>`,
     )
     .join('');
-  const next = result.next ? `<a href="/places?after=${result.next}">More places</a>` : '';
+  const more = new URLSearchParams({after:result.next || ''});
+  if (query) more.set('q',query);
+  const next = result.next ? `<a href="/places?${escape(more)}">More places</a>` : '';
   return page(
     'Connected places',
-    `<p>Choose a place to visit from MXT8 Rooms.</p>${cards || '<p>No public places on this page.</p>'}${next}<footer><a href="${escape(roomsUrl)}">Back to MXT8 Rooms</a><a href="/places/manage">Connect your place</a></footer>`,
+    `<p>Find independently hosted spaces. Each operator runs their own world and sets its visitor rules.</p>
+    <form action="/places" role="search"><label for="place-search">Search public places</label>
+    <div class="search"><input id="place-search" name="q" type="search" maxlength="100" value="${escape(query)}"><button>Search</button></div></form>
+    ${cards || '<p>No matching public places.</p>'}${next}<footer><a href="/places/manage">Connect your place</a><a href="${escape(roomsUrl)}">Back to MXT8 Rooms</a></footer>`,
   );
 }
 function detail(p, roomsUrl) {
   const source = p.authority === 'operator-listed' ? 'Selected by MXT8' : 'Destination domain verified';
   return page(
     p.title,
-    `<p>${escape(p.description)}</p><section><dl><dt>Destination</dt><dd>${escape(p.origin)}</dd><dt>Listing</dt><dd>${source}</dd><dt>Visit cost</dt><dd>0 Portal Power</dd></dl><a class="button" href="${p.enter}" target="_blank" rel="noopener noreferrer">Open ${escape(p.title)}</a><p>Opens a new tab. Close it to return to this page.</p></section><footer><a href="${escape(roomsUrl)}">Back to MXT8 Rooms</a><a href="https://mxt8.app/help?topic=content#contact-support" rel="noreferrer">Report this place</a></footer>`,
+    `<p>${escape(p.description)}</p><section><dl><dt>Destination</dt><dd>${escape(p.origin)}</dd><dt>Listing</dt><dd>${source}</dd><dt>Visit cost</dt><dd>0 Portal Power</dd></dl><a class="button" href="${p.enter}" target="_blank" rel="noopener noreferrer">Open ${escape(p.title)}</a><p>The destination operator manages content, access and conduct in this world. It opens in a new tab. Close it to return.</p></section><footer><a href="${escape(roomsUrl)}">Back to MXT8 Rooms</a><a href="https://mxt8.app/help?topic=content&amp;place=${p.id}#contact-support" rel="noreferrer">Report this directory listing</a></footer>`,
   );
 }
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
@@ -114,14 +119,14 @@ function manager(db, actor, id, authUrl) {
   if (!actor?.owner)
     return page(
       'Connect your place',
-      `<p>Sign in with your verified MXT8 account to register a destination.</p><a href="${escape(authUrl)}">Sign in to MXT8</a>`,
+      `<p>Sign in to list a place on MXT8. You choose the host and manage the world, its visitors and its moderation.</p><a href="${escape(authUrl)}">Sign in to MXT8</a> · <a href="/signup?next=%2Fplaces%2Fmanage">Create an account</a>`,
       401,
     );
   const items = myPlaces(db, actor.owner);
   if (!id)
     return page(
       'Connect your place',
-      `<ul>${items.map((x) => `<li><a href="/places/manage?id=${x.id}">${escape(x.descriptor.title)}</a></li>`).join('')}</ul>${form('/places/manage/create', '<label>Connection descriptor JSON<textarea required rows="9" name="descriptorText"></textarea></label>', 'Create private draft')}`,
+      `<p>You host and moderate your world. MXT8 publishes the directory entry you choose to share. <a href="https://github.com/XEO-Protocol/mxt8-rooms-protocol/blob/main/START-HERE.md" rel="noreferrer">Builder guide and example descriptor</a></p><ul>${items.map((x) => `<li><a href="/places/manage?id=${x.id}">${escape(x.descriptor.title)}</a></li>`).join('')}</ul>${form('/places/manage/create', '<label>Connection descriptor JSON<textarea required rows="9" name="descriptorText"></textarea></label>', 'Create private draft')}`,
     );
   const draft = items.find((x) => x.id === id);
   if (!draft) throw new Problem(404, 'place_unavailable');
@@ -148,7 +153,7 @@ export async function handlePlaces(
     clock = Date.now,
     verifyDNS = checkDNS,
     roomsUrl = '/rooms',
-    authUrl = '/login?next=%2Fcollection%3Fmode%3Drooms',
+    authUrl = '/login?next=%2Fplaces%2Fmanage',
   },
 ) {
   const url = new URL(request.url),
@@ -171,8 +176,10 @@ export async function handlePlaces(
       if (!parts.length) {
         const after = url.searchParams.get('after') || '';
         if (after && !idPattern.test(after)) throw new Problem(400, 'invalid_cursor');
-        const list = listPublic(db, clock(), after, allowed);
-        return api ? json(list) : directory(list, roomsUrl);
+        const query = (url.searchParams.get('q') || '').trim();
+        if (query.length > 100) throw new Problem(400,'query_too_long');
+        const list = listPublic(db, clock(), after, allowed, query);
+        return api ? json(list) : directory(list, roomsUrl, query);
       }
       if (!idPattern.test(id) || parts.length > 2) throw new Problem(404, 'place_unavailable');
       if (parts.length === 1) {

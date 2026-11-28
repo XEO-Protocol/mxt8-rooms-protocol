@@ -11,6 +11,25 @@ const gallery = () => fixture('gallery');
 const venue = () => fixture('business-venue');
 const supported = [{ id: 'org.mxt8.visit-handoff', major: 1 }, { id: 'org.mxt8.return', major: 1 }];
 
+test('builders can generate a direct external door offline, with a visible origin and escaped title', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'mxt8-direct-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'place.json');
+  const generate = d => {
+    writeFileSync(path, JSON.stringify(d));
+    return spawnSync(process.execPath, [new URL('../bin/mxt8-place.mjs',import.meta.url).pathname,'direct-portal',path], {encoding:'utf8'});
+  };
+  const d = gallery();
+  d.title='Studio & <friends>';
+  d.launch.url='https://studio.example.org/room/?a=1&b=2';
+  const result=generate(d);
+  assert.equal(result.status,0);
+  assert.equal(result.stdout.trim(),'<a href="https://studio.example.org/room/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">Visit Studio &amp; &lt;friends&gt; (studio.example.org)</a>');
+  assert.equal(generate(venue()).status,1);
+  d.capabilities=[{id:'org.example.identity',major:1,required:true}];
+  assert.equal(generate(d).status,1);
+});
+
 test('a gallery with zero furniture or optional capabilities passes', () => {
   assert.equal(validateDescriptor(gallery()).ok, true);
 });

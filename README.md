@@ -2,19 +2,20 @@
 
 A small connection standard for independent virtual places: personal rooms, galleries, businesses, exhibitions, games and experiences that have not been invented yet.
 
-**Link pilot · 28 November 2026.** The working reference connects independent HTTPS places to MXT8. Its first doorway opens Riley’s real Room 32. The local registry supports private drafts, domain verification, link sharing, public discovery and withdrawal. The MXT8 application integration has been exercised locally. Public self-service registration on mxt8.app and agent-based sign-up are future releases.
+The operator of each world chooses its host, content, visitor rules and moderation. Two operators can connect their worlds directly with ordinary HTTPS doors. MXT8 runs its own rooms and an optional [searchable directory](https://mxt8.app/places). Builders can [connect a place](https://mxt8.app/places/manage) using a verified MXT8 account and proof of domain control.
 
 Give builders and their agents [START-HERE.md](START-HERE.md). The shared protocol covers the doorway. The creator chooses how to build the place.
 
-Start with `npm run pilot`, then open `http://127.0.0.1:4179/places`. [Run the Riley’s gallery and connect your own place](pilot/README.md).
+Try the [Summer room](https://mxt8.app/demos/room/). Choose **Explore → Door** and set the entrance to Riley’s Room 32, Shopify Skate or your own HTTPS address. Open the door and walk through. Close it to set another destination. For the local registry, run `npm run pilot` and open `http://127.0.0.1:4179/places`. [Run the gallery example](pilot/README.md).
 
 **Build the experience however you like. Implement the connection you need.** There is no mandatory furniture system, game engine, GLB format, room size or interaction model. Riley's galleries and a personal room can join the same network without exposing the same features.
 
-## Two connection levels
+## Ways to connect
 
 | Level | What visitors get | What the creator implements |
 | --- | --- | --- |
-| Link connection | A verified MXT8 directory/portal destination opens the creator's website; MXT8 retains a return page | An owned HTTPS destination. No shared furniture or account integration |
+| Direct link | An operator’s door opens the destination on its own origin. The source tab stays available for return | An HTTPS destination and a link. Works independently of MXT8 services |
+| Optional directory listing | A searchable or link-only MXT8 entry shows the destination and opens its current published revision | A verified account, a descriptor and DNS control of the destination hostname |
 | Connected visit (proposed) | A supported handoff can carry narrowly authorised identity and optional capabilities | The visit handshake plus the particular extensions needed |
 
 A live see-through doorway, shared Collection item or AR object is an optional capability with its own adapter and tests. Linking an arbitrary website does not make it render inside a seamless 3D portal.
@@ -57,4 +58,4 @@ MCP is an agent-facing adapter to this contract. A normal web or native client c
 
 This repository is the small, maintained protocol and reference implementation. A **separate community catalogue** links to independently owned repositories containing interactive objects, controllers, engines, templates and experiments. Community code can be adopted voluntarily; catalogue inclusion never installs it or promotes it to official MXT8 code.
 
-The initial network uses MXT8 for identity, permissions, inventory and Power. Hosting and experience code can be independent. Federated identity servers, multiplayer, marketplaces and payouts are outside the first connection release.
+An operator can use direct portals without an MXT8 account. Operators who choose MXT8 discovery use its account and publication controls. Storage, inventory, paid services and delegated agent access each have separate permissions.

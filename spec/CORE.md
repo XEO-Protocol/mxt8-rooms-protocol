@@ -2,7 +2,15 @@
 
 This contract covers the working external-web pilot and the proposed connected-visit extensions. The [pilot implementation](../pilot/README.md) lists the supported routes, visibility options and time limits. Rich handoff, storage, billing and asset transport remain extension designs.
 
-## Scope and identities
+## Direct travel between operators
+
+Each operator hosts their world or chooses its host, and manages its access, content and visitor conduct. For a direct door, the source operator reviews the destination's external-web descriptor and links to its public HTTPS launch URL. Show the destination name and hostname, require a visitor action and open it with `target="_blank" rel="noopener noreferrer"`. Closing the destination tab returns the visitor to the source. A private destination enforces its own sign-in.
+
+Direct travel has no runtime dependency on MXT8, accounts, a directory, a shared engine or Portal Power. A second operator can make a reciprocal door using the first operator’s descriptor. Operators decide independently which links they carry. Directory publication, withdrawal or suspension changes the links resolved by that directory. Source operators control their own direct links.
+
+A source may use one configurable door for many destinations. Selecting an address configures that door. Opening it and visiting require a visitor action. The Summer room uses a single entrance and preserves the selected address on that visitor’s device.
+
+## Optional directory identities
 
 The core connects **places**, regardless of their contents. Personal room, gallery, venue, shop, exhibition and game are descriptive kinds, not different account or billing systems. A custom kind is allowed.
 
@@ -41,7 +49,7 @@ The first host transport reference is `mxt8-host-v1`, whose existing prototype s
 
 New engines can start with external-web. Native launch, seamless rendering or other transports require separately negotiated adapters. Unsupported required capabilities prevent that connection mode; an external-link fallback is offered only if explicitly declared and selected.
 
-## Registration and publication
+## Registration and publication in the MXT8 directory
 
 1. Reuse a verified MXT8 account and its existing business/organisation roles. Create a private draft by default.
 2. Validate the descriptor, URL policy and requested capabilities. Never run creator code during registration.

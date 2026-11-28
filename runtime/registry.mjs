@@ -1,4 +1,4 @@
-import { parseDescriptor, negotiateCapabilities } from './descriptor.mjs';
+import { parseDescriptor, externalLinkError } from './descriptor.mjs';
 import gallery from '../examples/rileys-room-32.json' with { type: 'json' };
 
 export class Problem extends Error {
@@ -21,15 +21,8 @@ function parseExternal(text) {
   const result = parseDescriptor(text);
   if (!result.ok) throw new Problem(422, 'invalid_descriptor');
   const d = result.descriptor;
-  if (d.launch.mode !== 'external-web' || !negotiateCapabilities(d, []).compatible) {
-    throw new Problem(422, 'unsupported_connection');
-  }
-  // Public launch locations must be human-readable, absolute HTTPS URLs. Do not accept
-  // alternate URL spellings or invisibles which the URL parser would silently rewrite.
-  const url = new URL(d.launch.url);
-  if (url.href !== d.launch.url || /[\u0000-\u0020\u007f\\]/u.test(d.launch.url)) {
-    throw new Problem(422, 'invalid_launch_url');
-  }
+  const problem = externalLinkError(d);
+  if (problem) throw new Problem(422, problem);
   return d;
 }
 
@@ -126,22 +119,30 @@ export async function setSuspended(db, { id, suspended, owner, key, clock = Date
     return receipt(db, owner, key, fingerprint, { id, suspended }, clock());
   });
 }
-const publicPage = (db, now, after) =>
-  db.rows(published + ' AND e.audience=? AND e.place>? ORDER BY e.place LIMIT 51', now, 'public', after);
+function publicPage(db, now, after, query = '') {
+  const base = published + ' AND e.audience=? AND e.place>?';
+  const end = ' ORDER BY e.place LIMIT 51';
+  if (!query) return db.rows(base + end, now, 'public', after);
+  // Only public display fields are searchable. A descriptor may contain opaque extension data.
+  const field = name => `COALESCE(json_extract(ltrim(e.text,char(65279)), '$.${name}'), '')`;
+  const visibleText = ['title','kind','description'].map(field).join(" || ' ' || ");
+  return db.rows(base + ' AND instr(lower(' + visibleText + '),lower(?))>0' + end, now, 'public', after, query);
+}
 const eligible = (row, allowed) =>
   allowed === null || row.owner === pilotOwner || allowed.includes(row.owner);
 // Only the private application binding can ask which accounts need a live eligibility check.
 export function publicOwners(db, requestUrl, now) {
   const url = new URL(requestUrl);
   const match = /^\/(?:api\/)?places(?:\/([a-f0-9-]{36})(?:\/enter)?)?$/.exec(url.pathname);
-  if (!match) return [];
+  const query = (url.searchParams.get('q') || '').trim();
+  if (!match || query.length > 100) return [];
   const rows = match[1]
     ? db.rows(published + ' AND p.id=?', now, match[1])
-    : publicPage(db, now, url.searchParams.get('after') || '').slice(0, 50);
+    : publicPage(db, now, url.searchParams.get('after') || '',query).slice(0, 50);
   return [...new Set(rows.map((row) => row.owner).filter((owner) => owner !== pilotOwner))];
 }
-export function listPublic(db, now, after = '', allowed = null) {
-  const rows = publicPage(db, now, after);
+export function listPublic(db, now, after = '', allowed = null, query = '') {
+  const rows = publicPage(db, now, after, query);
   const slice = rows.slice(0, 50);
   return {
     places: slice.filter((row) => eligible(row, allowed)).map(profile),

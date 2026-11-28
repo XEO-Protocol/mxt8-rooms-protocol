@@ -17,7 +17,7 @@ The link pilot can progress without merging every spatial editor or finishing th
 
 ## Link pilot as of 28 November 2026
 
-The standalone SQLite registry, private Worker service, operator moderation, account-bound publication and public Riley’s doorway run locally. The gallery uses an existing external engine. Business and personal destinations use the same descriptor contract. Broader interoperability, delegated account access and production release are subsequent milestones. See [the pilot guide](pilot/README.md).
+The standalone registry runs locally. MXT8 operates a [live directory and creator dashboard](https://mxt8.app/places) with account-bound registration, DNS proof, link-only or public publication, withdrawal and listing reports. Direct HTTPS travel works between independent hosts. The Summer room lets a visitor set its entrance to an external world. Broader interoperability and delegated agent access are subsequent milestones. See [the pilot guide](pilot/README.md).
 
 ## First acceptance scenario
 
@@ -29,5 +29,5 @@ Then opt one destination into a scoped connected visit and one optional capabili
 
 Publishing the protocol docs can be separate from opening live registration. Publish the exact status and supported versions; do not advertise universal compatibility or a functioning connector until acceptance passes. The official builder repository is XEO-Protocol/mxt8-rooms-protocol. Its original code is available under MIT and its written specification under CC BY 4.0.
 
-No live pricing, migrations, app deployment, Power sale, hosted code execution or customer data change is part of this draft.
+The deployed directory stores its own registration records. Direct travel uses 0 Portal Power. Each third-party world serves its own experience.
 

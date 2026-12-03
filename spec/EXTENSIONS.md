@@ -17,6 +17,8 @@ These declarations are proposed, not supported endpoints. Current local shared f
 
 ## Connection-level compatibility
 
+The [animated doorway reference](../portals/README.md) implements source-owned effects for external links and a live view between two scenes the operator has integrated in the same renderer. The cross-operator `org.mxt8.portal-render` transport remains a proposal. A change of visual style requires no descriptor capability.
+
 - **Link interoperability:** register and open the destination safely. Works conceptually with any owned HTTPS experience; no account data is automatically shared.
 - **Visit interoperability:** standard scoped identity/return handshake.
 - **Capability interoperability:** particular object, portal, presence or AR operations pass their versioned contracts.

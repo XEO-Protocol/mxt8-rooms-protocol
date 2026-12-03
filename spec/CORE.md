@@ -10,6 +10,8 @@ Direct travel has no runtime dependency on MXT8, accounts, a directory, a shared
 
 A source may use one configurable door for many destinations. Selecting an address configures that door. Opening it and visiting require a visitor action. The Summer room uses a single entrance and preserves the selected address on that visitor’s device.
 
+The departure world chooses its animation. It may use the [Summer or Garage reference effect or author its own](../portals/README.md). It can animate a door before an ordinary external visit. The same visitor might see a different effect on the return trip. Rendering a trusted paired scene is an optional local integration. The descriptor format and external transport are the same for each visual style.
+
 ## Optional directory identities
 
 The core connects **places**, regardless of their contents. Personal room, gallery, venue, shop, exhibition and game are descriptive kinds, not different account or billing systems. A custom kind is allowed.

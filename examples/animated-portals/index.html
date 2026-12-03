@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animated doorways · MXT8 Rooms</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <main>
+    <header><span>MXT8 Rooms</span><span>Builder examples</span></header>
+    <h1>Animated doorways</h1>
+    <div class="layout">
+      <section class="stage" aria-label="Doorway preview">
+        <canvas aria-label="Three-dimensional doorway preview"></canvas>
+        <div class="caption" id="world">Summer studio</div>
+      </section>
+      <section class="controls" aria-label="Door controls" hidden>
+        <label for="destination">Where does this door lead?</label>
+        <select id="destination"><option value="paired">Garage studio</option><option value="rileys">Riley’s Room 32</option><option value="shopify">Shopify Skate</option><option value="custom">Another HTTPS address…</option></select>
+        <div id="custom" hidden>
+          <label for="address">Destination address</label>
+          <input id="address" type="url" inputmode="url" autocomplete="off" placeholder="https://example.org/world" aria-describedby="status">
+        </div>
+        <label for="style">Departure effect</label>
+        <select id="style"><option value="summer">Summer · Liquid glass</option><option value="garage">Garage · Green vortex</option><option value="copper">Custom · Copper rings</option></select>
+        <button id="toggle" type="button">Open door</button>
+        <button id="walk" type="button" disabled>Walk through</button>
+        <a id="visit" target="_blank" rel="noopener noreferrer" hidden>Visit destination</a>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <p id="fallback">A direct doorway is also available. <a href="https://www.rileys.art/beta-gallery/?gallery=national" target="_blank" rel="noopener noreferrer">Visit Riley’s Room 32</a> · <a href="https://bfcm.shopify.com/skate" target="_blank" rel="noopener noreferrer">Visit Shopify Skate</a></p>
+  </main>
+  <script type="module">
+    import('./app.mjs').catch(error => {
+      console.error(error);
+      document.querySelector('#fallback').prepend('The 3D preview is unavailable. ');
+    });
+  </script>
+</body>
+</html>

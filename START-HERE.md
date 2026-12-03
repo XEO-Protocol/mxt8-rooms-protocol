@@ -2,7 +2,9 @@
 
 Give this repository to your agent with this prompt:
 
-> Read README.md, AGENTS.md and spec/CORE.md. Help me connect my virtual place. Preserve my engine and interactions. Produce a descriptor and validate it locally. Generate a direct door that another world can point at my address. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my domain and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
+> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose Summer liquid glass, Garage green or a departure effect of my own. Produce and validate my descriptor and keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my domain and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
+
+For the working portal code, start with [Build an animated departure portal](portals/README.md). Run `npm ci --ignore-scripts` and `npm run portals` to try both directions. The guide covers adapting an existing door, designing your own effect and visiting an independently hosted world.
 
 ## Implemented now
 

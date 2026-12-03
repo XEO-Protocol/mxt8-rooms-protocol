@@ -1,0 +1,187 @@
+import * as THREE from 'three';
+import { DepartureDoor } from '../../portals/doorway.mjs';
+import { crossing, throughPose, worldPoint } from '../../portals/portal-math.mjs';
+import { createPortalRenderer, mountDoor } from '../../portals/three/renderer.mjs';
+import { summerLiquid, garageGreen } from '../../portals/three/styles.mjs';
+import { copperRings } from './copper-rings.mjs';
+import { createStudio } from './studios.mjs';
+
+const element = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const graphics = createPortalRenderer(renderer);
+const camera = new THREE.PerspectiveCamera(53, 1, 0.012, 32);
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const localStyles = { summer: summerLiquid, garage: garageGreen, copper: copperRings };
+const worlds = {
+  summer: { ...createStudio(false), name: 'Summer studio', style: 'summer' },
+  garage: { ...createStudio(true), name: 'Garage studio', style: 'garage' },
+};
+function fitDoor(world, style) {
+  world.surface?.dispose();
+  world.style = style;
+  world.surface = mountDoor({ ...world, style: localStyles[style], views: graphics.views });
+}
+for (const world of Object.values(worlds)) fitDoor(world, world.style);
+
+// These descriptors live with the source. Selecting either destination makes no request to its site.
+const rileyResponse = await fetch(new URL('../rileys-room-32.json', import.meta.url));
+if (!rileyResponse.ok) throw new Error('The local Riley’s example descriptor could not load');
+const external = {
+  rileys: await rileyResponse.json(),
+  shopify: { protocol: 'mxt8-rooms-connection/0.1-draft.1', slug: 'shopify-skate', title: 'Shopify Skate',
+    kind: 'experience', revision: '1', launch: { mode: 'external-web', url: 'https://bfcm.shopify.com/skate' }, capabilities: [] },
+};
+let current = new URLSearchParams(location.search).get('world') === 'garage' ? 'garage' : 'summer';
+const here = () => worlds[current];
+const other = () => current === 'summer' ? 'garage' : 'summer';
+const door = new DepartureDoor();
+const destination = element('destination'), style = element('style'), toggle = element('toggle');
+const walk = element('walk'), visit = element('visit'), status = element('status');
+const address = element('address');
+let travel = null;
+let pose;
+let lastStatus;
+
+function inFrame(z, frame) {
+  return { ...worldPoint({ x: 0, y: 0.26, z }, frame), yaw: frame.yaw };
+}
+function setCamera() {
+  camera.position.set(pose.x, pose.y, pose.z);
+  camera.rotation.set(0, pose.yaw, 0, 'YXZ');
+}
+function faceDoor() {
+  pose = inFrame(3.25, here().frame);
+  setCamera();
+}
+function choose() {
+  element('custom').hidden = destination.value !== 'custom';
+  if (destination.value === 'custom') {
+    // Normalize the ordinary trailing slash, then use exactly the same descriptor checks as any other link.
+    const raw = address.value.trim();
+    try {
+      if (!/^https:\/\//i.test(raw) || /[\s\\]/u.test(raw)) throw new Error('Enter an HTTPS address');
+      const url = new URL(raw);
+      door.connectExternal({ protocol: 'mxt8-rooms-connection/0.1-draft.1', slug: 'custom-destination',
+        title: url.hostname, kind: 'experience', revision: '1', launch: { mode: 'external-web', url: url.href }, capabilities: [] });
+    } catch { door.disconnect(); }
+    address.setAttribute('aria-invalid', String(!!raw && !door.destination));
+  } else if (destination.value === 'paired') door.connectScene(other());
+  else door.connectExternal(external[destination.value]);
+  sync();
+}
+function sync() {
+  const target = door.destination, isExternal = target?.kind === 'external';
+  const host = isExternal ? new URL(target.url).hostname : '';
+  destination.options[0].textContent = worlds[other()].name;
+  destination.disabled = style.disabled = address.disabled = !door.closed || !!travel;
+  style.value = here().style;
+  element('world').textContent = here().name;
+  toggle.textContent = door.opening ? 'Close door' : 'Open door';
+  toggle.disabled = !!travel || !target;
+  walk.hidden = target?.kind !== 'scene';
+  walk.disabled = !door.ready || !!travel;
+  visit.hidden = !isExternal;
+  visit.setAttribute('aria-disabled', String(!door.visitURL));
+  if (door.visitURL) {
+    visit.href = door.visitURL;
+    visit.textContent = `Visit ${host} ↗`;
+  } else {
+    visit.removeAttribute('href');
+    visit.textContent = isExternal ? `Visit ${host} when open` : '';
+  }
+  const name = isExternal ? (target.title === host ? host : `${target.title} (${host})`) : worlds[other()].name;
+  const detail = name + (isExternal ? '. The destination opens in a new tab.' : '.');
+  const hint = travel ? 'Walking through the doorway…' : door.ready ? 'Door open to ' :
+    door.opening ? 'Opening to ' : door.closed ? 'Door set to ' : 'Closing the door. ';
+  const message = !target ? 'Enter a public HTTPS address without embedded credentials.' : travel ? hint : hint + detail;
+  if (lastStatus !== message) { status.textContent = message; lastStatus = message; }
+}
+destination.onchange = choose;
+address.oninput = choose;
+style.onchange = () => { if (door.closed) fitDoor(here(), style.value); sync(); };
+toggle.onclick = () => { if (door.opening) door.close(); else door.open(); sync(); };
+walk.onclick = () => {
+  if (door.ready && door.destination.kind === 'scene' && !travel) {
+    travel = { stage: 'depart', elapsed: 0, start: { ...pose } };
+    sync();
+  }
+};
+
+function move(seconds, reduced) {
+  if (!travel) return;
+  const previous = pose;
+  travel.elapsed += seconds;
+  const t = reduced ? 1 : Math.min(1, travel.elapsed / 0.85);
+  const eased = t * t * (3 - 2 * t);
+  if (travel.stage === 'depart') {
+    const targetWorld = worlds[door.destination.key];
+    const end = inFrame(-0.10, here().frame);
+    for (const key of ['x', 'y', 'z']) end[key] = THREE.MathUtils.lerp(travel.start[key], end[key], eased);
+    pose = end;
+    if (door.ready && crossing(previous, pose, here().frame, targetWorld.frame)) {
+      pose = throughPose(pose, here().frame, targetWorld.frame);
+      here().surface.update(0, 0, false);
+      current = door.destination.key;
+      // A new visitor-controlled departure starts closed on this side.
+      door.close();
+      door.step(0, true);
+      destination.value = 'paired';
+      choose();
+      travel = { stage: 'arrive', elapsed: 0, start: { ...pose } };
+    }
+  } else {
+    const end = inFrame(3.25, here().frame);
+    for (const key of ['x', 'y', 'z']) end[key] = THREE.MathUtils.lerp(travel.start[key], end[key], eased);
+    end.yaw = travel.start.yaw + Math.PI * eased;
+    pose = end;
+    if (t === 1) {
+      travel = null;
+      pose.yaw = here().frame.yaw;
+      sync();
+      toggle.focus({ preventScroll: true });
+    }
+  }
+  setCamera();
+}
+
+const resize = new ResizeObserver(() => {
+  const { width, height } = canvas.getBoundingClientRect();
+  renderer.setSize(width, height, false);
+  camera.aspect = width / Math.max(1, height);
+  camera.updateProjectionMatrix();
+});
+resize.observe(canvas);
+let previousTime;
+renderer.setAnimationLoop(time => {
+  const seconds = previousTime === undefined ? 0 : Math.max(0, (time - previousTime) / 1000);
+  previousTime = time;
+  const reduced = motionPreference.matches;
+  move(seconds, reduced);
+  const wasReady = door.ready, wasClosed = door.closed;
+  const progress = door.step(seconds, reduced);
+  const source = here().surface;
+  const remote = door.destination?.kind === 'scene' ? worlds[door.destination.key].surface : null;
+  // Open the paired leaf too, so it does not occlude the view into the other studio.
+  remote?.update(progress, seconds, !reduced);
+  const state = source.update(progress, seconds, !reduced);
+  graphics.render(source, camera, state, remote);
+  if (door.ready !== wasReady || door.closed !== wasClosed) sync();
+});
+document.addEventListener('visibilitychange', () => { previousTime = undefined; });
+window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
+  renderer.setAnimationLoop(null);
+  resize.disconnect();
+  for (const world of Object.values(worlds)) { world.surface.dispose(); world.dispose(); }
+  graphics.dispose();
+  renderer.dispose();
+});
+faceDoor();
+choose();
+document.querySelector('.controls').hidden = false;
+element('fallback').hidden = true;

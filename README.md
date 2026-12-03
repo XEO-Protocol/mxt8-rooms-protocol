@@ -6,6 +6,14 @@ The operator of each world chooses its host, content, visitor rules and moderati
 
 Give builders and their agents [START-HERE.md](START-HERE.md). The shared protocol covers the doorway. The creator chooses how to build the place.
 
+## Build the animated portal
+
+Your world chooses the effect visitors see **when they leave**. The [animated portal builder guide](portals/README.md) includes the original [Summer liquid-glass code](portals/three/liquid-portal.mjs), the [Garage green vortex code](portals/three/garage-green-portal.mjs) and a [small custom effect you can adapt](examples/animated-portals/copper-rings.mjs).
+
+Run `npm ci --ignore-scripts` and `npm run portals`, then open [the two-studio example](http://127.0.0.1:4180/examples/animated-portals/). Open Summer’s door and walk into Garage. Open the return door to see Garage’s own effect. Close either door to point it at Riley’s Room 32 or Shopify Skate.
+
+## Try the public link pilot
+
 Try the [Summer room](https://mxt8.app/demos/room/). Choose **Explore → Door** and set the entrance to Riley’s Room 32, Shopify Skate or your own HTTPS address. Open the door and walk through. Close it to set another destination. For the local registry, run `npm run pilot` and open `http://127.0.0.1:4179/places`. [Run the gallery example](pilot/README.md).
 
 **Build the experience however you like. Implement the connection you need.** There is no mandatory furniture system, game engine, GLB format, room size or interaction model. Riley's galleries and a personal room can join the same network without exposing the same features.

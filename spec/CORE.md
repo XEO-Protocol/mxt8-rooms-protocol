@@ -12,6 +12,10 @@ A source may use one configurable door for many destinations. Selecting an addre
 
 The departure world chooses its animation. It may use the [Summer or Garage reference effect or author its own](../portals/README.md). It can animate a door before an ordinary external visit. The same visitor might see a different effect on the return trip. Rendering a trusted paired scene is an optional local integration. The descriptor format and external transport are the same for each visual style.
 
+## Walk-through doors
+
+For a live opening with two-way movement, follow the [walkthrough contract](WALKTHROUGH.md). An adapter advertising `org.mxt8.portal-walkthrough` major 1 pairs the clear openings, shows the destination from the visitor’s viewpoint and keeps the same door usable in both directions until it closes or expires. This optional mode leaves ordinary HTTPS connections available.
+
 ## Optional directory identities
 
 The core connects **places**, regardless of their contents. Personal room, gallery, venue, shop, exhibition and game are descriptive kinds, not different account or billing systems. A custom kind is allowed.

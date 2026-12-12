@@ -4,6 +4,8 @@ Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-r
 
 > Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose Summer liquid glass, Garage green or a departure effect of my own. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
 
+For walk-through travel, read [the two-way doorway contract](spec/WALKTHROUGH.md). Match both clear openings and test W into the other studio and S back before the same countdown expires. Keep a normal HTTPS option for independent sites.
+
 For the working portal code, start with [Build an animated departure portal](portals/README.md). Run `npm ci --ignore-scripts` and `npm run portals` to try both directions. The guide covers adapting an existing door, designing your own effect and visiting an independently hosted world.
 
 ## Make a direct door

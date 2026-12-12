@@ -8,8 +8,8 @@ const allowed = new Map([
   [entry + 'vendor/three.module.js', '/node_modules/three/build/three.module.js'],
   [entry + 'vendor/three.core.js', '/node_modules/three/build/three.core.js'],
   ...['/examples/rileys-room-32.json', '/runtime/descriptor.mjs', '/runtime/schema.generated.mjs',
-    '/portals/doorway.mjs', '/portals/portal-math.mjs', '/portals/portal-sequence.mjs',
-    ...['styles', 'renderer', 'portal-bloom', 'portal-energy-state', 'portal-energy', 'liquid-portal',
+    '/portals/doorway.mjs', '/portals/walkthrough.mjs', '/portals/portal-math.mjs', '/portals/portal-sequence.mjs',
+    ...['styles', 'paired-camera', 'renderer', 'portal-bloom', 'portal-energy-state', 'portal-energy', 'liquid-portal',
       'garage-portal-style', 'garage-green-portal'].map(name => '/portals/three/' + name + '.mjs')].map(path => [path, path]),
 ]);
 const types = { html: 'text/html; charset=utf-8', css: 'text/css', json: 'application/json', js: 'text/javascript', mjs: 'text/javascript' };

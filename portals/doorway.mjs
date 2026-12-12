@@ -4,6 +4,7 @@ import { advancePortal, portalReady } from './portal-sequence.mjs';
 // One physical doorway can be aimed again once it is fully closed.
 export class DepartureDoor {
   #destination = null;
+  #origin = null;
   #progress = 0;
   #opening = false;
 
@@ -27,13 +28,26 @@ export class DepartureDoor {
   }
 
   // The host resolves this key in its own trusted, already-loaded scene table.
-  connectScene(key) {
+  connectScene(key, origin = null) {
     if (typeof key !== 'string' || !key.trim()) throw new Error('Choose a local scene key');
+    if (origin !== null && (typeof origin !== 'string' || !origin.trim() || origin === key)) {
+      throw new Error('Choose two distinct local scene keys');
+    }
     this.#connect({ kind: 'scene', key });
+    this.#origin = origin;
+  }
+
+  // Only reverse an existing, ready pair. Never accept a new target in transit.
+  reverseScene() {
+    if (!this.ready || this.#destination.kind !== 'scene' || !this.#origin) throw new Error('No open scene pair');
+    const key = this.#origin;
+    this.#origin = this.#destination.key;
+    this.#destination = Object.freeze({ kind: 'scene', key });
   }
 
   #connect(destination) {
     if (!this.closed) throw new Error('Close the door before changing its destination');
+    this.#origin = null;
     this.#destination = destination && Object.freeze(destination);
   }
 

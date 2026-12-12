@@ -15,7 +15,7 @@
     <div class="layout">
       <section class="stage" aria-label="Doorway preview">
         <canvas aria-label="Three-dimensional doorway preview"></canvas>
-        <div class="caption" id="world">Summer studio</div>
+        <div class="caption"><span id="world">Summer studio</span><span id="remaining" hidden></span></div>
       </section>
       <section class="controls" aria-label="Door controls" hidden>
         <label for="destination">Where does this door lead?</label>
@@ -29,6 +29,7 @@
         <button id="toggle" type="button">Open door</button>
         <button id="walk" type="button" disabled>Walk through</button>
         <a id="visit" target="_blank" rel="noopener noreferrer" hidden>Visit destination</a>
+        <small>In paired studios, hold W to walk through and S to step back. Use A or D to look past the frame.</small>
         <p id="status" role="status" aria-live="polite"></p>
       </section>
     </div>

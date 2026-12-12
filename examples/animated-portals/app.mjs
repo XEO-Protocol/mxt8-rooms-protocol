@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DepartureDoor } from '../../portals/doorway.mjs';
-import { crossing, throughPose, worldPoint } from '../../portals/portal-math.mjs';
+import { pairOpenings, stepThrough, openingWindow, canCross } from '../../portals/walkthrough.mjs';
+import { worldPoint, localPoint } from '../../portals/portal-math.mjs';
 import { createPortalRenderer, mountDoor } from '../../portals/three/renderer.mjs';
 import { summerLiquid, garageGreen } from '../../portals/three/styles.mjs';
 import { copperRings } from './copper-rings.mjs';
@@ -45,7 +46,20 @@ const walk = element('walk'), visit = element('visit'), status = element('status
 const address = element('address');
 let travel = null;
 let pose;
-let lastStatus;
+let lastStatus, lifetime, secondsLeft;
+const counter = element('remaining');
+const keys = new Set();
+function input(event) {
+  if (event.type === 'keyup') { keys.delete(event.code); return; }
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('select,input,textarea') ||
+      !['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(event.code) || travel || door.destination?.kind !== 'scene') return;
+  keys.add(event.code);
+  event.preventDefault();
+}
+window.addEventListener('keydown', input);
+window.addEventListener('keyup', input);
+window.addEventListener('blur', () => keys.clear());
+
 
 function inFrame(z, frame) {
   return { ...worldPoint({ x: 0, y: 0.26, z }, frame), yaw: frame.yaw };
@@ -70,7 +84,7 @@ function choose() {
         title: url.hostname, kind: 'experience', revision: '1', launch: { mode: 'external-web', url: url.href }, capabilities: [] });
     } catch { door.disconnect(); }
     address.setAttribute('aria-invalid', String(!!raw && !door.destination));
-  } else if (destination.value === 'paired') door.connectScene(other());
+  } else if (destination.value === 'paired') door.connectScene(other(), current);
   else door.connectExternal(external[destination.value]);
   sync();
 }
@@ -104,13 +118,49 @@ function sync() {
 destination.onchange = choose;
 address.oninput = choose;
 style.onchange = () => { if (door.closed) fitDoor(here(), style.value); sync(); };
-toggle.onclick = () => { if (door.opening) door.close(); else door.open(); sync(); };
+function close() {
+  lifetime = null;
+  secondsLeft = undefined;
+  counter.hidden = true;
+  keys.clear();
+  door.close();
+  sync();
+}
+toggle.onclick = () => { if (door.opening) close(); else { door.open(); sync(); } };
 walk.onclick = () => {
-  if (door.ready && door.destination.kind === 'scene' && !travel) {
+  if (door.ready && door.destination.kind === 'scene' && !travel && canCross(lifetime, performance.now())) {
+    keys.clear();
     travel = { stage: 'depart', elapsed: 0, start: { ...pose } };
     sync();
   }
 };
+
+// The example has a straight, unobstructed lane. Real rooms must also
+// validate the landing and the rest of the segment against their floor plan.
+function walkLane(seconds, now) {
+  if (travel || !keys.size || door.destination?.kind !== 'scene') return;
+  const f = here().frame;
+  const speed = seconds * 2;
+  const dz = (Number(keys.has('KeyS')) - Number(keys.has('KeyW'))) * speed;
+  const dx = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) * speed;
+  const next = { ...pose, x: pose.x + dx * Math.cos(pose.yaw) + dz * Math.sin(pose.yaw),
+    z: pose.z - dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw) };
+  const pair = pairOpenings(f, worlds[door.destination.key].frame);
+  const local = localPoint(next, f);
+  const halfLane = pair.source.width / 2 - pair.radius;
+  local.x = THREE.MathUtils.clamp(local.x, -halfLane, halfLane);
+  local.z = Math.min(3.5, local.z);
+  Object.assign(next, worldPoint(local, f));
+  const mapped = door.ready && canCross(lifetime, now) && stepThrough(pose, next, pair);
+  if (mapped) {
+    current = door.destination.key;
+    door.reverseScene();
+    pose = mapped;
+    if (local.z > -.003) Object.assign(pose, worldPoint({ ...localPoint(pose, here().frame), z: .003 }, here().frame));
+    sync();
+  } else if (local.z >= (door.ready ? 0 : Math.min(.22, localPoint(pose, f).z))) pose = next;
+  setCamera();
+}
 
 function move(seconds, reduced) {
   if (!travel) return;
@@ -121,17 +171,15 @@ function move(seconds, reduced) {
   if (travel.stage === 'depart') {
     const targetWorld = worlds[door.destination.key];
     const end = inFrame(-0.10, here().frame);
+    end.yaw = travel.start.yaw + Math.atan2(Math.sin(end.yaw - travel.start.yaw),
+      Math.cos(end.yaw - travel.start.yaw)) * eased;
     for (const key of ['x', 'y', 'z']) end[key] = THREE.MathUtils.lerp(travel.start[key], end[key], eased);
     pose = end;
-    if (door.ready && crossing(previous, pose, here().frame, targetWorld.frame)) {
-      pose = throughPose(pose, here().frame, targetWorld.frame);
-      here().surface.update(0, 0, false);
+    const mapped = door.ready && stepThrough(previous, pose, pairOpenings(here().frame, targetWorld.frame));
+    if (mapped) {
+      pose = mapped;
       current = door.destination.key;
-      // A new visitor-controlled departure starts closed on this side.
-      door.close();
-      door.step(0, true);
-      destination.value = 'paired';
-      choose();
+      door.reverseScene();
       travel = { stage: 'arrive', elapsed: 0, start: { ...pose } };
     }
   } else {
@@ -161,9 +209,27 @@ renderer.setAnimationLoop(time => {
   const seconds = previousTime === undefined ? 0 : Math.max(0, (time - previousTime) / 1000);
   previousTime = time;
   const reduced = motionPreference.matches;
+  const now = performance.now();
+  if (lifetime && !canCross(lifetime, now)) {
+    if (travel?.stage === 'depart') travel = null;
+    close();
+  }
   move(seconds, reduced);
+  walkLane(seconds, now);
   const wasReady = door.ready, wasClosed = door.closed;
   const progress = door.step(seconds, reduced);
+  if (door.ready && !lifetime && door.destination.kind === 'scene') {
+    lifetime = openingWindow(now, 0);
+    counter.hidden = false;
+  }
+  if (lifetime) {
+    const left = Math.ceil((lifetime.until - now) / 1000);
+    if (left !== secondsLeft) counter.textContent = ' · ' + left + 's';
+    secondsLeft = left;
+  }
+  const distance = localPoint(pose, here().frame).z;
+  const near = Math.min(.012, Math.max(.001, distance * .25));
+  if (near !== camera.near) { camera.near = near; camera.updateProjectionMatrix(); }
   const source = here().surface;
   const remote = door.destination?.kind === 'scene' ? worlds[door.destination.key].surface : null;
   // Open the paired leaf too, so it does not occlude the view into the other studio.

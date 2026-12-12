@@ -9,11 +9,12 @@ Examples of proposed MXT8 namespaces:
 | `org.mxt8.visit-handoff` | Scoped authenticated web visit | Only for connected-web mode |
 | `org.mxt8.return` | Visit-bound return control | Part of the connected-web handshake |
 | `org.mxt8.portal-render` | Render a compatible live destination through a doorway | Optional; engine adapter required |
+| [`org.mxt8.portal-walkthrough`](WALKTHROUGH.md) | Walk through a live paired doorway and back on the same opening | Optional major 1 draft, compatible rendering and travel adapters required |
 | `org.mxt8.collection-display` | Show a selection of permitted Collection references | Optional |
 | `org.mxt8.ar-object` | Resolve an authorised object into a supported AR viewer | Optional |
 | `org.mxt8.shared-presence` | A separately approved multi-user presence service | Future; not enabled by the core |
 
-These declarations are proposed, not supported endpoints. Current local shared furniture roles (`collection.shelves`, `board.flat`, `audio.radio`, `audio.records`, `collection.mixtapes`, `display.posters`, `display.favourite`, `companion.dock`) can become one optional adapter family. A gallery's artwork interaction can use another. The existing local gallery adapters already demonstrate why all eight furniture roles cannot be mandatory.
+These are draft capabilities. Advertising them creates no network endpoints. Current local shared furniture roles (`collection.shelves`, `board.flat`, `audio.radio`, `audio.records`, `collection.mixtapes`, `display.posters`, `display.favourite`, `companion.dock`) can become one optional adapter family. A gallery's artwork interaction can use another. The existing local gallery adapters already demonstrate why all eight furniture roles cannot be mandatory.
 
 ## Connection-level compatibility
 

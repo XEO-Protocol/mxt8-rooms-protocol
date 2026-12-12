@@ -12,7 +12,9 @@ Start with a [virtual shop](examples/virtual-shop.json), [game world](examples/g
 
 Your world chooses the effect visitors see **when they leave**. The [animated portal builder guide](portals/README.md) includes the original [Summer liquid-glass code](portals/three/liquid-portal.mjs), the [Garage green vortex code](portals/three/garage-green-portal.mjs) and a [small custom effect you can adapt](examples/animated-portals/copper-rings.mjs).
 
-Run `npm ci --ignore-scripts` and `npm run portals`, then open [the two-studio example](http://127.0.0.1:4180/examples/animated-portals/). Open Summer’s door and walk into Garage. Open the return door to see Garage’s own effect. Close either door to point it at Riley’s Room 32 or Shopify Skate.
+Run `npm ci --ignore-scripts` and `npm run portals`, then open [the two-studio example](http://127.0.0.1:4180/examples/animated-portals/). Open Summer’s door and walk into Garage. The return door stays open with Garage’s own effect. Hold W to cross and S to step back, or use **Walk through** on touch. Close either door to point it at Riley’s Room 32 or Shopify Skate.
+
+The [walkthrough protocol](spec/WALKTHROUGH.md) defines live views, unequal doorway sizes, floor alignment, two-way movement and shared expiry. The [reference adapter](portals/walkthrough.mjs) and studio demo use the same opening for a full minute. The demo runs locally for one visitor.
 
 ## Make and share your own designs
 

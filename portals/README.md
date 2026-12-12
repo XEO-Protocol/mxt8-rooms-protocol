@@ -18,7 +18,7 @@ npm ci --ignore-scripts
 npm run portals
 ```
 
-Open [the local doorway example](http://127.0.0.1:4180/examples/animated-portals/). Select **Open door** in Summer, wait for the opening to settle, then select **Walk through**. Open the door in Garage to see its green effect and walk back. To start on the green side, open [the Garage example](http://127.0.0.1:4180/examples/animated-portals/?world=garage). The demo studios use simple geometry so you can lift the portal into a different world without room models or artwork.
+Open [the local doorway example](http://127.0.0.1:4180/examples/animated-portals/). Select **Open door** in Summer, wait for the opening to settle, then select **Walk through**. The same opening shows Garage’s green return effect. Walk back before the countdown ends. You can also hold W through the opening and S to back through it. To start on the green side, open [the Garage example](http://127.0.0.1:4180/examples/animated-portals/?world=garage). The demo studios use simple geometry so you can lift the portal into a different world without room models or artwork.
 
 Close the same door, select **Riley’s Room 32**, **Shopify Skate** or **Another HTTPS address…**, then open it again. For your own world, paste its public HTTPS address. The centre is a local backdrop for an external destination. The visit button names the destination host and opens its address on the visitor’s click. Close that tab to return. Direct travel works without an MXT8 account or directory listing.
 
@@ -98,7 +98,29 @@ The reference opening takes four seconds. The leaf swings in the first 28%, ligh
 
 The example renders the other studio with a paired camera while both door leaves are open. It maps the visitor through a 180° turn between floor-aligned frames. The destination camera clips geometry on the near side of its opening. As a result the view moves with the visitor and eye height stays consistent across different door heights.
 
-Use [`crossing(previousPose, nextPose, sourceFrame, destinationFrame)`](portal-math.mjs) on the actual movement segment. Its intersection must fit both openings. When it succeeds and `door.ready` is true, use `throughPose` for position and heading and switch the active scene once. The example guides the visitor clear, faces the return door and lets them open it from the other side. For player-controlled walking, apply the same test in your movement loop, block the threshold while closed and keep the landing lane clear of furniture.
+Read the [walkthrough contract](../spec/WALKTHROUGH.md) before advertising two-way travel. Use [pairOpenings](walkthrough.mjs) to fit unlike openings before mounting the two live surfaces. Each host keeps its own decoration and departure effect. Match both visible surfaces to the fitted frames. The example uses equal frames and a straight lane.
+
+```js
+import { pairOpenings, stepThrough, canCross } from './portals/walkthrough.mjs';
+
+// Bind trusted scene keys once while closed, then open from visitor input.
+door.connectScene('studio', 'garden');
+const pair = pairOpenings(gardenFrame, studioFrame, 0.22);
+const reverse = pairOpenings(studioFrame, gardenFrame, 0.22);
+
+function tryStep(previous, next, opening, now, landingClear) {
+  if (!door.ready || !canCross(opening, now)) return null;
+  const direction = door.destination.key === 'studio' ? pair : reverse;
+  const mapped = stepThrough(previous, next, direction);
+  if (!mapped || !landingClear(door.destination.key, mapped)) return null;
+  // A shared host must commit this crossing at the authority first.
+  const sceneKey = door.destination.key;
+  door.reverseScene();
+  return { sceneKey, pose: mapped };
+}
+```
+
+Call this on continuous movement. The caller supplies its collision check, keeps the approach blocked until ready and switches control to the returned scene and pose. The [running example](../examples/animated-portals/app.mjs) shows manual movement and touch-assisted travel. Use the same opening times on both sides. Close before retargeting.
 
 Only pass a locally integrated surface as the fourth argument to `graphics.render(exit, camera, state, otherSurface)`. For an independent HTTPS destination, omit that argument. A webpage address alone supplies no remote scene or camera. Each operator chooses their own reciprocal doors and effects.
 

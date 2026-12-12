@@ -2,10 +2,10 @@ import checkSchema from './schema.generated.mjs';
 
 // Called only after descriptor validation. Direct travel supports external HTTPS links.
 export function externalLinkError(descriptor) {
-  if (descriptor.launch.mode !== 'external-web' || !negotiateCapabilities(descriptor, []).compatible) return 'unsupported_connection';
-  const value = descriptor.launch.url;
-  const url = new URL(value);
-  return url.href === value && !/[\u0000-\u0020\u007f\\]/u.test(value) ? null : 'invalid_launch_url';
+  if (descriptor.launch.mode !== 'external-web' || descriptor.capabilities.some(c => c.required)) {
+    return 'unsupported_connection';
+  }
+  return null;
 }
 
 export const MAX_DESCRIPTOR_BYTES = 32 * 1024;
@@ -67,6 +67,14 @@ export function validateDescriptor(descriptor) {
   }
   if (descriptor.launch.mode !== 'registered-host') {
     const entry = checkURL(descriptor.launch.url, 'launch.url', errors);
+    if (entry && descriptor.launch.mode === 'external-web') {
+      const value = descriptor.launch.url;
+      // A plain HTTPS origin and its root URL are the same destination. Keep the
+      // supplied bytes intact for digest checks, and use URL.href for travel.
+      if ((entry.href !== value && entry.origin !== value) || /[\u0000-\u0020\u007f\\]/u.test(value)) {
+        errors.push('launch.url: use the complete canonical HTTPS address');
+      }
+    }
     if (descriptor.launch.mode === 'connected-web') {
       const handoff = checkURL(descriptor.launch.handoffUrl, 'launch.handoffUrl', errors);
       if (entry && handoff && entry.origin !== handoff.origin) errors.push('Handoff and entry must use the same registered origin');

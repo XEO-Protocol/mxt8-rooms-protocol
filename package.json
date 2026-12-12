@@ -1,6 +1,6 @@
 {
   "name": "@mxt8/rooms-protocol-draft",
-  "version": "0.1.0-draft.3",
+  "version": "0.1.0-draft.4",
   "private": true,
   "description": "Connection descriptors and a working external doorway for independent MXT8 places.",
   "type": "module",
@@ -10,16 +10,18 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "test:browser": "node --test test/browser/creator.test.mjs",
     "pilot": "node pilot/server.mjs",
     "portals": "node examples/animated-portals/serve.mjs",
     "place": "node pilot/manage.mjs",
     "schema:build": "node scripts/compile-schema.mjs",
-    "validate:examples": "node bin/mxt8-place.mjs validate examples/gallery.json examples/business-venue.json examples/personal-room.json examples/rileys-room-32.json"
+    "validate:examples": "node bin/mxt8-place.mjs validate --direct examples/virtual-shop.json examples/game-world.json examples/personal-room.json examples/business-venue.json examples/gallery.json examples/rileys-room-32.json"
   },
   "dependencies": {
     "ajv": "8.20.0"
   },
   "devDependencies": {
+    "playwright-core": "1.66.0",
     "three": "0.185.0"
   }
 }

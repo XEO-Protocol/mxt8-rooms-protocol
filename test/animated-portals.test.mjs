@@ -59,6 +59,17 @@ test('a validated link is offered only after opening and removed immediately on 
   assert.equal(door.visitURL, null);
 });
 
+test('a door opens the root page for a bare HTTPS origin and leaves the descriptor unchanged', () => {
+  const door = new DepartureDoor();
+  const input = structuredClone(gallery);
+  input.launch.url = 'https://shop.example.org';
+  door.connectExternal(input);
+  door.open();
+  door.step(0, true);
+  assert.equal(door.visitURL, 'https://shop.example.org/');
+  assert.equal(input.launch.url, 'https://shop.example.org');
+});
+
 test('reduced motion jumps to a stable endpoint and both original effects hold their circulation', () => {
   const door = new DepartureDoor();
   door.connectScene('other');

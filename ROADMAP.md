@@ -17,7 +17,7 @@ The link pilot can progress without merging every spatial editor or finishing th
 
 ## Link pilot as of 28 November 2026
 
-The standalone registry runs locally. MXT8 operates a [live directory and creator dashboard](https://mxt8.app/places) with account-bound registration, DNS proof, link-only or public publication, withdrawal and listing reports. Direct HTTPS travel works between independent hosts. The Summer room lets a visitor set its entrance to an external world. Broader interoperability and delegated agent access are subsequent milestones. See [the pilot guide](pilot/README.md).
+The standalone registry runs locally. MXT8 operates a [live directory and creator dashboard](https://mxt8.app/places) with account-bound registration, DNS or supported website file verification, link-only or public publication, renewal, withdrawal and listing reports. Direct HTTPS travel works between independent hosts. The Summer room lets a visitor set its entrance to an external world. Broader interoperability and delegated agent access are subsequent milestones. See [the pilot guide](pilot/README.md).
 
 ## First acceptance scenario
 

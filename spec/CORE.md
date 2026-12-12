@@ -49,16 +49,16 @@ Descriptors use UTF-8 JSON with unique object keys, a 32 KiB draft size limit an
 
 The first host transport reference is `mxt8-host-v1`, whose existing prototype serves one bounded static GLB. That limitation belongs to that adapter. It is neither a universal experience format nor evidence that arbitrary code can already be served by the Mac host.
 
-New engines can start with external-web. Native launch, seamless rendering or other transports require separately negotiated adapters. Unsupported required capabilities prevent that connection mode; an external-link fallback is offered only if explicitly declared and selected.
+New engines can start with `external-web`. Supply a canonical HTTPS URL. For a bare origin, travel uses the equivalent root URL with its final slash. The descriptor digest always covers the original bytes. Native launch, seamless rendering or other transports require separately negotiated adapters. Unsupported required capabilities prevent that connection mode. An external-link fallback is offered only if explicitly declared and selected.
 
 ## Registration and publication in the MXT8 directory
 
 1. Reuse a verified MXT8 account and its existing business/organisation roles. Create a private draft by default.
 2. Validate the descriptor, URL policy and requested capabilities. Never run creator code during registration.
-3. Prove control of the external origin through a bounded challenge file or DNS record; prove registered-host ownership through the existing account/device service. A GitHub account or README badge alone does not prove website ownership.
+3. Prove control with a DNS record for the hostname or a bounded challenge file in the destination directory on a [supported project host](../pilot/README.md#verify-and-renew). File verification applies to that location only. Registered-host ownership would require a separate account or device check.
 4. Store verified origins and exact allowed launch/handoff endpoints separately from creator assertions. Recheck changed origins; suspend stale or transferred registrations as appropriate. External redirect destinations require fresh validation.
 5. Verify each optional adapter to the degree required for its privileges. Record who tested what, exact version and expiry/retest conditions.
-6. The owner chooses audience (`private`, explicit invitees, link sharing, or public), hosting and discovery. Link sharing does not grant child-content access.
+6. The pilot starts with a private draft. To publish, the owner chooses link sharing or public discovery. Anyone can forward a link. Admission to a destination remains the operator’s decision.
 7. A publish operation names the reviewed descriptor digest and expected registration revision. Store an immutable publication; preserve the previous one for a safe connection rollback.
 8. Respond with the actual place ID, published revision, canonical link and supported connection modes. Publishing a place does not automatically insert portals into other owners' spaces.
 

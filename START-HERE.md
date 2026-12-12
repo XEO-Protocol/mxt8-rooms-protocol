@@ -1,22 +1,30 @@
 # Connect your own virtual place
 
-Give this repository to your agent with this prompt:
+Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-rooms-protocol) and the following prompt.
 
-> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose Summer liquid glass, Garage green or a departure effect of my own. Produce and validate my descriptor and keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my domain and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
+> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose Summer liquid glass, Garage green or a departure effect of my own. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
 
 For the working portal code, start with [Build an animated departure portal](portals/README.md). Run `npm ci --ignore-scripts` and `npm run portals` to try both directions. The guide covers adapting an existing door, designing your own effect and visiting an independently hosted world.
 
-## Implemented now
+## Make a direct door
 
 1. Install dependencies with `npm ci --ignore-scripts`.
-2. Copy a descriptor from examples/ and change its slug, title, kind, revision and destination.
+2. Copy a [shop](examples/virtual-shop.json), [game](examples/game-world.json), [personal space](examples/personal-room.json), [venue](examples/business-venue.json) or [gallery](examples/gallery.json) into `my-room/place.json`. Change its slug, title, kind, description, revision and destination. The example domains are placeholders.
 3. Use `external-web` for a link to your own HTTPS experience. It requires no MXT8 furniture or media format.
-4. Validate with `node bin/mxt8-place.mjs validate /absolute/path/to/place.json`.
+4. Run `node bin/mxt8-place.mjs validate --direct my-room/place.json`. Expect `ok` and `directPortal` to be true. Try the address in a browser too. A bare origin such as `https://shop.example.org` opens its root page.
 5. For a direct door, run `node bin/mxt8-place.mjs direct-portal my-room/place.json` and give the resulting HTML link to the operator of the source world. They choose whether and where to put it. To connect both ways, repeat with the other world's descriptor. The generated link works without JavaScript, a directory or an MXT8 account. A 3D door can offer the same link after the visitor selects it.
-6. To join MXT8 discovery, open [Connect your place](https://mxt8.app/places/manage). Sign in or create and verify an account, paste your descriptor, then create a private draft. Add the displayed TXT record at your DNS provider and select **Check DNS record**. Choose **Anyone with the link** or **Public directory**, then select **Publish this revision**. You can withdraw it from the same page.
-7. To rehearse that workflow locally, start `npm run pilot` and use `npm run place -- create my-room/place.json`. Follow the [local publication instructions](pilot/README.md).
 
-`connected-web` and `registered-host` examples model future integrations. A descriptor cannot install their services or make the current Mac host serve arbitrary applications.
+The [proposed examples](examples/proposed/) model `connected-web` and `registered-host`. Those modes are outside the current direct door and directory workflow.
+
+## Optional MXT8 discovery
+
+1. Open [Connect your place](https://mxt8.app/places/manage). Sign in or create and verify an account. Paste your descriptor or choose a template and replace its details. Select **Create private draft**.
+2. Verify your destination within 24 hours. Add the displayed TXT record and select **Check DNS record**. If **Download verification file** appears, you can instead upload that file next to your page and select **Check verification file**. See [eligible hosts and paths](pilot/README.md#verify-and-renew).
+3. Check the destination and audience. **Anyone with the link** keeps the listing out of search. Anyone can forward that link. **Public directory** adds the listing to search. Your own site handles sign-in and private content in both cases.
+4. Select **Publish this revision**. Share the address from **View published place**. Test the listing as a visitor and check the return journey. The listing expires 30 days after verification.
+5. To keep the same address, choose **Start renewal**, use the new verification code and publish again. Check for unpublished edits before you do. **Withdraw published place** removes the directory link. Direct doors between independently hosted worlds continue to work.
+
+To rehearse locally, start `npm run pilot` and use `npm run place -- create my-room/place.json`. Follow the [local publication instructions](pilot/README.md).
 
 ## Intended connected journey
 

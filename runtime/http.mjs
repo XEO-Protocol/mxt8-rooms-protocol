@@ -1,5 +1,9 @@
 import { Problem, listPublic, myPlaces, mutate, resolve, setSuspended } from './registry.mjs';
 
+import shop from '../examples/virtual-shop.json' with { type: 'json' };
+import game from '../examples/game-world.json' with { type: 'json' };
+import profile from '../examples/personal-room.json' with { type: 'json' };
+
 const headers = {
   'cache-control': 'private, no-store',
   'referrer-policy': 'no-referrer',
@@ -24,7 +28,7 @@ const redirect = (location) => new Response(null, { status: 303, headers: { ...h
 function page(title, body, status = 200) {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · MXT8 Rooms</title>
-  <style>*{box-sizing:border-box}body{margin:0;background:#f7f4ed;color:#251f28;font:1rem/1.55 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}nav,footer{display:flex;gap:1.4rem;flex-wrap:wrap}nav{padding-bottom:1.4rem;border-bottom:1px solid #9c9388}h1,h2{font-family:system-ui,sans-serif;line-height:1.1}h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:.65em 0 .35em}a{color:#342f83;text-underline-offset:.18em}article,section{background:#fffdf8;padding:1.4rem;margin:1rem 0;border:1px solid #c9c1b6;border-radius:.55rem}article h2{margin:.2em 0}a.button,button{display:inline-block;background:#322d64;color:white;padding:.72rem 1.1rem;border:0;border-radius:.35rem;font:inherit;text-decoration:none;cursor:pointer}footer{margin-top:2rem}form{margin:.8em 0}input,textarea,select{display:block;width:100%;padding:.65rem;margin:.4rem 0}.search{display:flex;align-items:center;gap:.5rem}.search input{min-width:0;flex:1}code,dd,.origin,a{overflow-wrap:anywhere}dd{margin:0 0 .6rem}dt{font-weight:650}a:focus-visible,button:focus-visible{outline:3px solid #c24e05;outline-offset:3px}</style>
+  <style>*{box-sizing:border-box}body{margin:0;background:#f7f4ed;color:#251f28;font:1rem/1.55 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}nav,footer{display:flex;gap:1.4rem;flex-wrap:wrap}nav{padding-bottom:1.4rem;border-bottom:1px solid #9c9388}h1,h2{font-family:system-ui,sans-serif;line-height:1.1}h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:.65em 0 .35em}a{color:#342f83;text-underline-offset:.18em}article,section{background:#fffdf8;padding:1.4rem;margin:1rem 0;border:1px solid #c9c1b6;border-radius:.55rem}article h2{margin:.2em 0}a.button,button{display:inline-block;background:#322d64;color:white;padding:.72rem 1.1rem;border:0;border-radius:.35rem;font:inherit;text-decoration:none;cursor:pointer}footer{margin-top:2rem}form{margin:.8em 0}input,textarea,select{display:block;width:100%;padding:.65rem;margin:.4rem 0}.search{display:flex;align-items:center;gap:.5rem}.search input{min-width:0;flex:1}main{overflow-wrap:anywhere}section h2:first-child{margin-top:0}textarea{font:0.95rem/1.4 monospace}select{font:inherit}nav{row-gap:.35rem}button.secondary{background:transparent;color:#342f83;border:1px solid}time{font-variant-numeric:tabular-nums}summary{cursor:pointer;color:#342f83}dd{margin:0 0 .6rem}dt{font-weight:650}a:focus-visible,button:focus-visible{outline:3px solid #c24e05;outline-offset:3px}</style>
   <main><nav aria-label="Rooms"><a href="/places">Connected places</a></nav><h1>${escape(title)}</h1>${body}</main></html>`,
     { status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
   );
@@ -83,6 +87,30 @@ export async function checkDNS(name, value, fetcher = fetch) {
   }
 }
 
+// Only the registry constructs this request from the saved destination.
+// A redirect, fallback HTML page or different file proves nothing.
+export async function checkFile(file, fetcher = fetch) {
+  try {
+    const response = await fetcher(file.url, {
+      headers: { accept: 'text/plain' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5000),
+    });
+    const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (response.status !== 200 || type !== 'text/plain' ||
+        Number(response.headers.get('content-length')) > 512) {
+      await response.body?.cancel();
+      if (response.status >= 500 || response.status === 429) throw Error();
+      return false;
+    }
+    const text = await boundedText(response, 512);
+    return text.replace(/\r?\n$/, '') === file.value;
+  } catch (err) {
+    if (err instanceof Problem) return false;
+    throw new Problem(503, 'file_temporarily_unavailable');
+  }
+}
+
 function directory(result, roomsUrl, query) {
   const cards = result.places
     .map(
@@ -102,7 +130,11 @@ function directory(result, roomsUrl, query) {
   );
 }
 function detail(p, roomsUrl) {
-  const source = p.authority === 'operator-listed' ? 'Selected by MXT8' : 'Destination domain verified';
+  const source = {
+    'operator-listed': 'Selected by MXT8',
+    'file-verified': 'Website file verified',
+    'dns-verified': 'Destination domain verified',
+  }[p.authority] || 'External listing';
   return page(
     p.title,
     `<p>${escape(p.description)}</p><section><dl><dt>Destination</dt><dd>${escape(p.origin)}</dd><dt>Listing</dt><dd>${source}</dd><dt>Visit cost</dt><dd>0 Portal Power</dd></dl><a class="button" href="${p.enter}" target="_blank" rel="noopener noreferrer">Open ${escape(p.title)}</a><p>The destination operator manages content, access and conduct in this world. It opens in a new tab. Close it to return.</p></section><footer><a href="${escape(roomsUrl)}">Back to MXT8 Rooms</a><a href="https://mxt8.app/help?topic=content&amp;place=${p.id}#contact-support" rel="noreferrer">Report this directory listing</a></footer>`,
@@ -110,37 +142,120 @@ function detail(p, roomsUrl) {
 }
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
 function form(action, fields, label) {
-  return `<form method="post" action="${action}">${hidden('key', crypto.randomUUID())}${fields}<button>${label}</button></form>`;
+  const style = action.endsWith('/withdraw') ? ' class="secondary"' : '';
+  return `<form method="post" action="${action}">${hidden('key', crypto.randomUUID())}${fields}<button${style}>${label}</button></form>`;
 }
-function manager(db, actor, id, authUrl) {
+const builderGuide = '<a href="https://github.com/XEO-Protocol/mxt8-rooms-protocol/blob/main/START-HERE.md" rel="noreferrer">Builder guide</a>';
+const labels = { draft: 'Private draft', published: 'Published', expired: 'Listing expired', suspended: 'Listing suspended' };
+function when(ms) {
+  const iso = new Date(ms).toISOString();
+  return `<time datetime="${iso}">${iso.slice(0, 10)} at ${iso.slice(11, 16)} UTC</time>`;
+}
+function listing(draft, ctl) {
+  const live = draft.publication;
+  if (draft.status === 'suspended')
+    return '<p>This listing is hidden. Contact MXT8 about the suspension.</p>' +
+      (live ? ctl('withdraw', '', 'Withdraw published place') : '');
+  if (!live) return draft.verifiedBy
+    ? '<p>Only you can see this draft. Choose who can discover it when you publish.</p>'
+    : '<p>Only you can see this draft. Verify the destination to publish it.</p>';
+  const audience = live.audience === 'public' ? 'Public directory' : 'Anyone with the link';
+  const expired = draft.status === 'expired';
+  return `<dl><dt>${expired ? 'Previous audience' : 'Audience'}</dt><dd>${audience}</dd>
+    <dt>${expired ? 'Previous destination' : 'Live destination'}</dt><dd>${escape(live.url)}</dd>
+    <dt>${expired ? 'Expired' : 'Expires'}</dt><dd>${when(live.expiresAt)}</dd></dl>
+    ${expired ? '<p>The listing is offline. Verify and publish again to restore the same place link.</p>'
+      : `<a href="/places/${draft.id}">View published place</a>${ctl('withdraw', '', 'Withdraw published place')}`}
+    ${live.digest !== draft.digest ? '<p>Your private draft has unpublished changes. Review the destination before publishing.</p>' : ''}`;
+}
+
+function verification(draft, ctl, now) {
+  const { file, dns, verifiedBy, verifiedUntil, challengeUntil } = draft;
+  if (verifiedBy) {
+    const method = verifiedBy === 'file-verified' ? 'Website file' : 'DNS record';
+    const renew = draft.status === 'published' && draft.publication.expiresAt === verifiedUntil
+      ? `<p>To renew, get a new code, verify it and publish again. Your listing stays live until its current expiry.</p>${ctl('renew', '', 'Start renewal')}` : '';
+    return `<h2>${method} verified</h2><p>This draft is verified until ${when(verifiedUntil)}. You can remove the verification ${verifiedBy === 'file-verified' ? 'file' : 'record'}.</p>${renew}`;
+  }
+  if (challengeUntil <= now)
+    return `<h2>Verification code expired</h2><p>Get a fresh code for this draft. Each code lasts 24 hours.</p>
+      ${ctl('renew', '', draft.publication ? 'Start renewal' : 'Get a new verification code')}`;
+  const upload = file ? `<h3>Website file</h3>
+    <p><a href="/places/manage?id=${draft.id}&amp;download=${draft.generation}">Download verification file</a></p>
+    <p>Upload this file next to your page without changing its name. Check that it opens as plain text at the following address.</p>
+    <p><code>${escape(file.url)}</code></p>
+    <details><summary>Create the file yourself</summary>
+    <p>Save a plain text file named <code>${escape(file.filename)}</code> containing only the following line.</p>
+    <p><code>${escape(file.value)}</code></p></details>
+    ${ctl('verify-file', '', 'Check verification file')}<h3>Or use DNS</h3>` : '';
+  return `<h2>Verify your destination</h2>
+    <p>Use ${file ? 'one of the methods below' : 'the DNS record below'} by ${when(challengeUntil)}. Verification lasts 30 days. Publish separately when you’re ready.</p>
+    ${upload}<p>Add a TXT record with your DNS provider.</p>
+    <dl><dt>Name</dt><dd><code>${escape(dns.name)}</code></dd><dt>Value</dt><dd><code>${escape(dns.value)}</code></dd></dl>
+    ${ctl('verify', '', 'Check DNS record')}
+    <p>No access to ${file ? 'the files or DNS' : 'DNS'}? You can still share a direct door without a listing. ${builderGuide}</p>`;
+}
+
+function manager(db, actor, params, authUrl, now) {
   if (!authUrl) {
     return page('Connect your place locally', '<p>Open a terminal in the protocol repository. Create a private draft with <code>npm run place -- create my-room/place.json</code>.</p><p><a href="https://github.com/XEO-Protocol/mxt8-rooms-protocol/blob/main/pilot/README.md" rel="noreferrer">Read the builder guide</a></p>');
   }
   if (!actor?.owner)
     return page(
       'Connect your place',
-      `<p>Sign in to list a place on MXT8. You choose the host and manage the world, its visitors and its moderation.</p><a href="${escape(authUrl)}">Sign in to MXT8</a> · <a href="/signup?next=%2Fplaces%2Fmanage">Create an account</a>`,
+      `<p>You host your world and set its visitor rules. Share a direct door freely or sign in to add an optional MXT8 listing.</p>
+      <p><a class="button" href="${escape(authUrl)}">Sign in to MXT8</a> · <a href="/signup?next=%2Fplaces%2Fmanage">Create an account</a></p>
+      <p>For a listing you’ll need a verified account and either a DNS record or a website file on a supported host. ${builderGuide}</p>`,
       401,
     );
-  const items = myPlaces(db, actor.owner);
-  if (!id)
+  const items = myPlaces(db, actor.owner, now);
+  const id = params.get('id');
+  if (!id) {
+    const starters = { shop, game, profile };
+    const key = params.get('template');
+    const example = Object.hasOwn(starters, key) ? JSON.stringify(starters[key], null, 2) : '';
+    const list = items.map(x => `<li><a href="/places/manage?id=${x.id}">${escape(x.descriptor.title)}</a> · ${labels[x.status]}${x.status === 'published' ? ' until ' + when(x.publication.expiresAt) : ''}</li>`).join('');
     return page(
       'Connect your place',
-      `<p>You host and moderate your world. MXT8 publishes the directory entry you choose to share. <a href="https://github.com/XEO-Protocol/mxt8-rooms-protocol/blob/main/START-HERE.md" rel="noreferrer">Builder guide and example descriptor</a></p><ul>${items.map((x) => `<li><a href="/places/manage?id=${x.id}">${escape(x.descriptor.title)}</a></li>`).join('')}</ul>${form('/places/manage/create', '<label>Connection descriptor JSON<textarea required rows="9" name="descriptorText"></textarea></label>', 'Create private draft')}`,
+      `<p>You host and moderate your world. MXT8 publishes the directory entry you choose to share. ${builderGuide}</p>
+      ${list ? '<h2>Your places</h2><ul>' + list + '</ul>' : ''}
+      <section><h2>New place</h2>
+      <p>Paste your descriptor or start with a template. Replace the sample address and details before saving.</p>
+      <nav aria-label="Templates"><a href="?template=shop">Virtual shop</a><a href="?template=game">Game world</a><a href="?template=profile">Personal space</a></nav>
+      ${form('/places/manage/create', `<label>Connection descriptor JSON<textarea required rows="12" name="descriptorText" spellcheck="false">${escape(example)}</textarea></label>`, 'Create private draft')}</section>`,
     );
-  const draft = items.find((x) => x.id === id);
+  }
+  const draft = items.find(x => x.id === id);
   if (!draft) throw new Problem(404, 'place_unavailable');
-  const version = hidden('generation', draft.generation),
-    action = '/places/manage/' + id + '/';
-  const ctl = (op, fields, label) => form(action + op, version + fields, label);
-  const state = draft.publishedVersion
-    ? `<a href="/places/${id}">View published place</a>`
-    : 'Private draft';
+  if (params.has('download')) {
+    if (!draft.file || draft.status === 'suspended') throw new Problem(404, 'file_check_unavailable');
+    if (params.get('download') !== String(draft.generation)) throw new Problem(409, 'revision_conflict');
+    if (draft.challengeUntil <= now) throw new Problem(410, 'challenge_expired');
+    return new Response(draft.file.value + '\n', {
+      headers: {
+        ...headers,
+        'content-type': 'text/plain; charset=utf-8',
+        'content-disposition': `attachment; filename="${draft.file.filename}"`,
+      },
+    });
+  }
+  const version = hidden('generation', draft.generation);
+  const ctl = (op, fields, label) => form('/places/manage/' + id + '/' + op, version + fields, label);
+  const priorPublic = draft.publication?.audience === 'public';
+  const current = draft.status === 'published' && draft.publication.digest === draft.digest &&
+    draft.publication.expiresAt === draft.verifiedUntil;
+  const publish = draft.verifiedBy && draft.status !== 'suspended'
+    ? `<section><h2>${current ? 'Change audience' : 'Publish your draft'}</h2><p>Anyone who receives the link can open the listing. Your site controls who can enter your world.</p>
+      ${ctl('publish', hidden('digest', draft.digest) + `<label>Who can discover this place?<select name="audience"><option value="link">Anyone with the link</option><option value="public"${priorPublic ? ' selected' : ''}>Public directory</option></select></label>`, current ? 'Update audience' : 'Publish this revision')}</section>`
+    : '';
   return page(
     draft.descriptor.title,
-    `<p>${state}</p><section><h2>Destination</h2>${ctl('edit', `<label>Descriptor JSON<textarea required rows="8" name="descriptorText">${escape(draft.descriptorText)}</textarea></label>`, 'Save new draft')}</section>
-    <section><h2>Verify domain control</h2><p>Publish this TXT record in your DNS.</p><dl><dt>Name</dt><dd><code>${escape(draft.dns.name)}</code></dd><dt>Value</dt><dd><code>${escape(draft.dns.value)}</code></dd></dl>${ctl('verify', '', 'Check DNS record')}</section>
-    <section><h2>Publication</h2><p>Destination <strong>${escape(draft.descriptor.launch.url)}</strong></p>${ctl('publish', hidden('digest', draft.digest) + '<label>Who can discover this place?<select name="audience"><option value="link">Anyone with the link</option><option value="public">Public directory</option></select></label>', 'Publish this revision')}${draft.publishedVersion ? ctl('withdraw', '', 'Withdraw published place') : ''}</section><a href="/places/manage">Your places</a>`,
+    `<a href="/places/manage">Your places</a>
+    <section><h2>${labels[draft.status]}</h2>${listing(draft, ctl)}</section>
+    <section><h2>Draft destination</h2><p>${escape(draft.descriptor.launch.url)}</p>
+    <details><summary>Edit descriptor</summary><p>Saving starts a fresh verification. Your current listing keeps its original destination and expiry.</p>
+      ${ctl('edit', `<label>Descriptor JSON<textarea required rows="10" name="descriptorText" spellcheck="false">${escape(draft.descriptorText)}</textarea></label>`, 'Save new draft')}</details></section>
+    ${draft.status === 'suspended' ? '' : `<section>${verification(draft, ctl, now)}</section>${publish}`}`,
   );
 }
 
@@ -152,6 +267,7 @@ export async function handlePlaces(
     allowed = null,
     clock = Date.now,
     verifyDNS = checkDNS,
+    verifyFile = checkFile,
     roomsUrl = '/rooms',
     authUrl = '/login?next=%2Fplaces%2Fmanage',
   },
@@ -167,11 +283,16 @@ export async function handlePlaces(
     if (request.method === 'GET') {
       if (api && id === 'status' && parts.length === 1)
         return json({ enabled: true, mode: 'external-web' });
-      if (!api && id === 'manage' && parts.length === 1)
-        return manager(db, actor, url.searchParams.get('id'), authUrl);
+      if (!api && id === 'manage' && parts.length === 1) {
+        // Browsers can send Origin: null on form POSTs from no-referrer pages.
+        // Keep the origin for our own forms only. Visitor pages and redirects stay private.
+        const response = manager(db, actor, url.searchParams, authUrl, clock());
+        if (!response.headers.has('content-disposition')) response.headers.set('referrer-policy', 'same-origin');
+        return response;
+      }
       if (api && id === 'mine' && parts.length === 1) {
         if (!actor?.owner) throw new Problem(401, 'sign_in_required');
-        return json({ places: myPlaces(db, actor.owner) });
+        return json({ places: myPlaces(db, actor.owner, clock()) });
       }
       if (!parts.length) {
         const after = url.searchParams.get('after') || '';
@@ -251,24 +372,33 @@ export async function handlePlaces(
       id: placeId,
       input,
       verifyDNS,
+      verifyFile,
       clock,
     });
     return api ? json(result, op === 'create' ? 201 : 200) : redirect('/places/manage?id=' + result.id);
   } catch (err) {
     if (!(err instanceof Problem)) throw err;
     if (api) return json({ error: err.message }, err.status);
-    const path = idPattern.test(parts[0]) ? '/places/' + parts[0] : '/places';
-    const guidance =
-      err.message === 'place_changed'
-        ? 'This doorway has changed. Review the latest destination before opening it.'
-        : err.message === 'dns_proof_missing'
-          ? 'The expected TXT record was not found. Check the name and value, then try again.'
-          : err.message === 'origin_proof_required'
-            ? 'Verify the destination domain before publishing.'
-            : 'Return to MXT8 to review the place or your draft.';
+    const managing = parts[0] === 'manage';
+    const path = managing ? '/places/manage' + (idPattern.test(parts[1]) ? '?id=' + parts[1] : '')
+      : idPattern.test(parts[0]) ? '/places/' + parts[0] : '/places';
+    const guidance = {
+      place_changed: 'This doorway has changed. Review the latest destination before opening it.',
+      dns_proof_missing: 'Check the TXT name and value. Your DNS provider may need some time to publish it.',
+      file_proof_missing: 'Check the file name, address and code. The address must serve plain text directly without a redirect.',
+      file_temporarily_unavailable: 'The website did not respond normally. Try the file check again shortly.',
+      dns_temporarily_unavailable: 'The DNS service is temporarily unavailable. Try again shortly.',
+      challenge_expired: 'Get a new verification code in your draft, then check it again.',
+      origin_proof_required: 'Verify the destination before publishing.',
+      invalid_descriptor: 'Check the JSON and HTTPS address in your descriptor. Use a starter template or run the direct door validator.',
+      unsupported_connection: 'Choose external-web and remove required extensions for a direct door.',
+      slug_in_use: 'You already have a place with this slug. Edit that place or choose a different slug.',
+      slug_changed: 'Keep the existing slug when you edit a draft.',
+      revision_conflict: 'Your draft has changed. Open the latest version and try again.',
+    }[err.message] || 'Return to MXT8 to review the place or your draft.';
     return page(
-      'Doorway unavailable',
-      `<p>${guidance}</p><p><code>${escape(err.message)}</code></p><a href="${path}">Return to MXT8</a>`,
+      managing ? 'Check your draft' : 'Doorway unavailable',
+      `<p>${guidance}</p><p><code>${escape(err.message)}</code></p><a href="${path}">${managing ? 'Return to your places' : 'Return to MXT8'}</a>`,
       err.status,
     );
   }

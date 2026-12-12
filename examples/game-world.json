@@ -1,0 +1,13 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "example-game-world",
+  "title": "Arcade Park",
+  "kind": "game",
+  "revision": "1",
+  "description": "Join the arcade at the entrance to the games lobby.",
+  "launch": {
+    "mode": "external-web",
+    "url": "https://play.example.org/arcade/#lobby"
+  },
+  "capabilities": []
+}

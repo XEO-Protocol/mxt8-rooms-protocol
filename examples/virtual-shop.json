@@ -1,0 +1,13 @@
+{
+  "protocol": "mxt8-rooms-connection/0.1-draft.1",
+  "slug": "example-virtual-shop",
+  "title": "The Listening Shop",
+  "kind": "shop",
+  "revision": "1",
+  "description": "Explore our record shelves and choose a tape to play.",
+  "launch": {
+    "mode": "external-web",
+    "url": "https://shop.example.org/showroom/?shelf=3#entrance"
+  },
+  "capabilities": []
+}

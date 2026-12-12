@@ -2,9 +2,11 @@
 
 A small connection standard for independent virtual places: personal rooms, galleries, businesses, exhibitions, games and experiences that have not been invented yet.
 
-The operator of each world chooses its host, content, visitor rules and moderation. Two operators can connect their worlds directly with ordinary HTTPS doors. MXT8 runs its own rooms and an optional [searchable directory](https://mxt8.app/places). Builders can [connect a place](https://mxt8.app/places/manage) using a verified MXT8 account and proof of domain control.
+The operator of each world chooses its host, content, visitor rules and moderation. Two operators can connect their worlds directly with ordinary HTTPS doors. MXT8 runs its own rooms and an optional [searchable directory](https://mxt8.app/places). To [list a place](https://mxt8.app/places/manage), verify your MXT8 account and prove control of the destination with a DNS record or a [website file on a supported host](pilot/README.md#verify-and-renew).
 
 Give builders and their agents [START-HERE.md](START-HERE.md). The shared protocol covers the doorway. The creator chooses how to build the place.
+
+Start with a [virtual shop](examples/virtual-shop.json), [game world](examples/game-world.json), [personal space](examples/personal-room.json), [business venue](examples/business-venue.json) or [gallery](examples/gallery.json). Replace the sample details and URL with your own. The `kind` field is open to other types of place.
 
 ## Build the animated portal
 
@@ -23,7 +25,7 @@ Try the [Summer room](https://mxt8.app/demos/room/). Choose **Explore → Door**
 | Level | What visitors get | What the creator implements |
 | --- | --- | --- |
 | Direct link | An operator’s door opens the destination on its own origin. The source tab stays available for return | An HTTPS destination and a link. Works independently of MXT8 services |
-| Optional directory listing | A searchable or link-only MXT8 entry shows the destination and opens its current published revision | A verified account, a descriptor and DNS control of the destination hostname |
+| Optional directory listing | A searchable or link-only MXT8 entry shows the destination and opens its current published revision | A verified account, a descriptor and a DNS or website file check |
 | Connected visit (proposed) | A supported handoff can carry narrowly authorised identity and optional capabilities | The visit handshake plus the particular extensions needed |
 
 A live see-through doorway, shared Collection item or AR object is an optional capability with its own adapter and tests. Linking an arbitrary website does not make it render inside a seamless 3D portal.
@@ -43,10 +45,13 @@ A live see-through doorway, shared Collection item or AR object is an optional c
 npm ci --ignore-scripts
 npm test
 npm run validate:examples
-node bin/mxt8-place.mjs validate examples/gallery.json
+node bin/mxt8-place.mjs validate --direct examples/game-world.json
+node bin/mxt8-place.mjs direct-portal examples/game-world.json
 ```
 
-The pilot requires Node.js 22.13 or later. The three synthetic examples use reserved documentation domains. The Riley’s fixture opens an existing public gallery. The validator checks descriptor shape, bounded size, HTTPS URL form and protocol consistency. It never opens those URLs. A pass means `offline-descriptor-checks-passed`; it proves neither ownership nor safety, working content, interoperability or publication.
+Use Node.js 22.13 or later. Five templates use reserved example domains. The [Riley’s fixture](examples/rileys-room-32.json) points to an existing public gallery. `validate --direct` checks descriptor shape, size, URL form and compatibility with today’s direct doors and directory. `validate` alone also accepts [proposed modes](examples/proposed/) and reports `directPortal` separately. These checks run offline. Verify control, publication and actual travel separately.
+
+With Chrome installed, `npm run test:browser` exercises the real creator forms on a local server with a simulated account and verification file. Set `CHROME_PATH` to use a particular Chromium executable.
 
 ## How this brings MXT8 together
 

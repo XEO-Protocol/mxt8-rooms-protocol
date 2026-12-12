@@ -23,7 +23,7 @@ export class DepartureDoor {
     if (!checked.ok) throw new Error(checked.errors.join(', '));
     const problem = externalLinkError(descriptor);
     if (problem) throw new Error(problem);
-    this.#connect({ kind: 'external', title: descriptor.title, url: descriptor.launch.url });
+    this.#connect({ kind: 'external', title: descriptor.title, url: new URL(descriptor.launch.url).href });
   }
 
   // The host resolves this key in its own trusted, already-loaded scene table.

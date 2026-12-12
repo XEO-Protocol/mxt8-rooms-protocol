@@ -4,7 +4,8 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openRegistry } from '../pilot/sqlite.mjs';
-import { handlePlaces, checkDNS } from '../runtime/http.mjs';
+import { handlePlaces, checkDNS, checkFile } from '../runtime/http.mjs';
+import { siteProof } from '../runtime/site-proof.mjs';
 import {
   eraseOwner,
   pilotGallery,
@@ -58,6 +59,39 @@ async function fixture(t) {
   }
   return { db, state, get, post, create, change, publish };
 }
+
+test('creator forms preserve a same-origin POST while public visits suppress the referrer', async t => {
+  const f = await fixture(t);
+  for (const user of [undefined, actor]) {
+    const manage = await f.get('/places/manage', user);
+    assert.equal(manage.headers.get('referrer-policy'), 'same-origin');
+  }
+  for (const path of ['/places', '/places/' + GALLERY_ID, '/api/places/mine']) {
+    assert.equal((await f.get(path, actor)).headers.get('referrer-policy'), 'no-referrer');
+  }
+  for (const origin of [null, 'null', 'https://elsewhere.example', base]) {
+    const response = await handlePlaces(new Request(base + '/places/manage/create', {
+      method: 'POST',
+      headers: origin ? { origin } : {},
+      body: new URLSearchParams({ key: crypto.randomUUID(), descriptorText: descriptor() }),
+    }), { ...f.state, actor });
+    assert.equal(response.status, origin === base ? 303 : 403);
+  }
+});
+
+test('all six current examples and a plain HTTPS origin work through registration and entry', async t => {
+  const f = await fixture(t);
+  for (const name of ['business-venue', 'personal-room', 'game-world', 'virtual-shop', 'gallery', 'rileys-room-32', 'root']) {
+    const source = name === 'root' ? descriptor({ launch: { mode: 'external-web', url: 'https://shop.example.org' } })
+      : readFileSync(new URL('../examples/' + name + '.json', import.meta.url), 'utf8');
+    const created = await f.create(source);
+    assert.equal(created.status, 201, name);
+    const live = await f.publish(await created.json(), 'link');
+    assert.equal(live.digest, await sha256(source));
+    const place = await (await f.get('/api/places/' + live.id)).json();
+    assert.equal((await f.get(place.enter)).headers.get('location'), new URL(JSON.parse(source).launch.url).href);
+  }
+});
 
 test('Riley’s real descriptor and the curated directory agree and launch only the pinned URL', async (t) => {
   const { get, db } = await fixture(t);
@@ -125,6 +159,11 @@ test('only public editions appear in search; changed drafts cannot redirect an o
   const prior = await (await f.get('/api/places/' + draft.id)).json();
   const text = descriptor({ launch: { mode: 'external-web', url: 'https://second.example/room/' } });
   const edit = await (await f.change(link, 'edit', { descriptorText: text })).json();
+  assert.equal(edit.status, 'published');
+  assert.equal(edit.publication.url, link.descriptor.launch.url);
+  assert.equal(edit.publication.audience, 'link');
+  assert.notEqual(edit.publication.digest, edit.digest);
+  assert.match(await (await f.get('/places/manage?id=' + edit.id, actor)).text(), /unpublished changes/);
   assert.equal(edit.verifiedUntil, 0);
   assert.notEqual(edit.dns.value, draft.dns.value);
   assert.equal((await f.get(prior.enter)).headers.get('location'), 'https://studio.example/visit/');
@@ -211,11 +250,142 @@ test('operator suspension hides a listing and blocks publication; replay does no
   assert.equal((await f.post(path + '/suspend', {})).status, 403);
   const options = { user: { owner: 'moderator', admin: true }, key: crypto.randomUUID() };
   assert.equal((await f.post(path + '/suspend', {}, options)).status, 200);
+  const ownerPage = await (await f.get('/places/manage?id=' + d.id, actor)).text();
+  assert.match(ownerPage, /Listing suspended/);
+  assert.doesNotMatch(ownerPage, /View published place|Publish this revision/);
   assert.equal((await f.get(path)).status, 404);
   assert.equal((await f.change(d, 'publish', { digest: d.digest, audience: 'link' })).status, 403);
   await f.post(path + '/restore', {}, { user: options.user });
   await f.post(path + '/suspend', {}, options);
   assert.equal((await f.get(path)).status, 200);
+});
+
+test('renewal rotates a code without altering a live listing or the bytes under review', async t => {
+  const f = await fixture(t);
+  const live = await f.publish(await (await f.create()).json());
+  const page = () => f.get('/places/manage?id=' + live.id, actor).then(r => r.text());
+  const mine = async () => (await (await f.get('/api/places/mine', actor)).json()).places[0];
+  const review = '/places/' + live.id;
+  assert.match(await page(), /DNS record verified/);
+  const opts = { key: crypto.randomUUID() };
+  const renewed = await (await f.change(live, 'renew', {}, opts)).json();
+  assert.deepEqual(await (await f.change(live, 'renew', {}, opts)).json(), renewed);
+  assert.equal(renewed.digest, live.digest);
+  assert.equal(renewed.descriptorText, live.descriptorText);
+  assert.notEqual(renewed.dns.value, live.dns.value);
+  assert.equal(renewed.verifiedBy, null);
+  assert.equal(renewed.publication.expiresAt, live.verifiedUntil);
+  assert.equal((await f.get(review)).status, 200);
+  assert.equal((await f.change(live, 'verify')).status, 409);
+  assert.equal((await f.change(renewed, 'publish', { audience: 'link', digest: live.digest })).status, 403);
+  f.state.clock = () => renewed.challengeUntil;
+  assert.equal((await f.change(renewed, 'verify')).status, 410);
+  assert.match(await page(), /Verification code expired/);
+  assert.equal((await mine()).status, 'published');
+  f.state.clock = () => live.verifiedUntil;
+  assert.equal((await f.get(review)).status, 404);
+  assert.equal((await mine()).status, 'expired');
+  assert.equal((await mine()).publishedVersion, null);
+  assert.doesNotMatch(await page(), /View published place/);
+  const again = await (await f.change(renewed, 'renew')).json();
+  const back = await f.publish(again);
+  assert.equal(back.id, live.id);
+  assert.ok(back.verifiedUntil > live.verifiedUntil);
+  assert.equal((await f.get(review)).status, 200);
+});
+
+test('file challenges use a fixed provider, project, directory and registry filename', () => {
+  for (const host of ['author.github.io', 'my-room.pages.dev', 'art.netlify.app', 'shop.vercel.app']) {
+    for (const path of ['', 'music/room-1/']) {
+      const base = 'https://' + host + '/' + path;
+      for (const entry of ['', 'index.html?visit=1#door']) {
+        assert.deepEqual(siteProof(base + entry, 'id', 'token'), {
+          filename: 'mxt8-place-id.txt', url: base + 'mxt8-place-id.txt', value: 'token',
+        });
+      }
+    }
+  }
+  for (const url of ['http://owner.github.io/', 'https://example.org/', 'https://github.io/',
+    'https://owner.github.io.example.org/', 'https://alias.site.pages.dev/', 'https://site.pages.dev:8443/',
+    'https://site.pages.dev/%2F/', 'https://site.pages.dev//', 'https://site.pages.dev/test.html',
+    'https://site.pages.dev/room', 'https://user@owner.github.io/']) {
+    assert.equal(siteProof(url, 'id', 'token'), null, url);
+  }
+});
+
+test('website proof accepts only an exact, small plain text response without redirects', async () => {
+  const file = siteProof('https://owner.github.io/room/', 'id', 'proof');
+  for (const ending of ['', '\n', '\r\n']) {
+    const match = await checkFile(file, async (url, init) => {
+      assert.equal(url, file.url);
+      assert.equal(init.redirect, 'manual');
+      assert.deepEqual(init.headers, { accept: 'text/plain' });
+      assert.ok(init.signal instanceof AbortSignal);
+      return new Response('proof' + ending);
+    });
+    assert.equal(match, true);
+  }
+  for (const reply of [
+    new Response('other'), new Response('proof\n\n'), new Response('proof', { status: 404 }),
+    new Response('proof', { headers: { 'content-type': 'text/html' } }),
+    new Response('proof', { headers: { 'content-length': '513' } }),
+    new Response('proof' + ' '.repeat(513)), Response.redirect('https://elsewhere.example/', 302),
+  ]) assert.equal(await checkFile(file, async () => reply), false);
+  await assert.rejects(checkFile(file, async () => new Response(null, { status: 503 })), /file_temporarily_unavailable/);
+  await assert.rejects(checkFile(file, async () => { throw Error(); }), /file_temporarily_unavailable/);
+});
+
+const hosted = () => descriptor({ launch: { mode: 'external-web', url: 'https://shop.pages.dev/shop/' } });
+test('file verification is scoped to the owner, draft and deadline, with distinct public evidence', async t => {
+  const f = await fixture(t);
+  const d = await (await f.create(hosted())).json();
+  const ordinary = await (await f.create(descriptor({ slug: 'other-place' }))).json();
+  const download = '/places/manage?id=' + d.id + '&download=' + d.generation;
+  const attachment = await f.get(download, actor);
+  assert.equal(attachment.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(attachment.headers.get('content-disposition'), 'attachment; filename="' + d.file.filename + '"');
+  assert.equal(await attachment.text(), d.file.value + '\n');
+  assert.equal((await f.get(download, { owner: 'other' })).status, 404);
+  assert.equal((await f.get(download)).status, 401);
+  let calls = 0;
+  f.state.verifyFile = async file => { calls++; assert.deepEqual(file, d.file); return false; };
+  assert.equal((await f.change(ordinary, 'verify-file')).status, 422);
+  assert.equal((await f.change(d, 'verify-file', { url: d.file.url })).status, 400);
+  assert.equal((await f.change(d, 'verify-file', {}, { user: { owner: 'other' } })).status, 404);
+  assert.equal(calls, 0);
+  assert.equal((await f.change(d, 'verify-file')).status, 422);
+  assert.equal(calls, 1);
+  f.state.verifyFile = async file => file.value === d.file.value;
+  const checked = await (await f.change(d, 'verify-file')).json();
+  assert.equal((await f.get(download, actor)).status, 409);
+  assert.equal(checked.verifiedBy, 'file-verified');
+  assert.equal(checked.verifiedUntil, f.state.clock() + 30 * 86400000);
+  const live = await (await f.change(checked, 'publish', { audience: 'link', digest: checked.digest })).json();
+  assert.equal(live.publication.authority, 'file-verified');
+  const page = await (await f.get('/places/' + d.id)).text();
+  assert.match(page, /Website file verified/);
+  assert.doesNotMatch(page, /Destination domain verified|mxt8-place=/);
+  const fresh = await (await f.change(live, 'renew')).json();
+  assert.equal(fresh.verifiedBy, null);
+  assert.equal((await f.change(fresh, 'verify-file')).status, 422);
+  f.state.verifyFile = async () => true;
+  assert.equal((await f.change(fresh, 'verify-file')).status, 200);
+  assert.equal(f.db.rows('SELECT * FROM file_proofs').length, 1);
+  await eraseOwner(f.db, actor.owner, f.state.clock());
+  assert.equal(f.db.rows('SELECT * FROM file_proofs').length, 0);
+});
+
+test('a code that expires or changes during a file check cannot verify the place', async t => {
+  const f = await fixture(t);
+  const d = await (await f.create(hosted())).json();
+  let now = f.state.clock();
+  f.state.clock = () => now;
+  f.state.verifyFile = async () => { now = d.challengeUntil; return true; };
+  assert.equal((await f.change(d, 'verify-file')).status, 410);
+  const fresh = await (await f.change(d, 'renew')).json();
+  f.state.verifyFile = async () => { await f.change(fresh, 'renew'); return true; };
+  assert.equal((await f.change(fresh, 'verify-file')).status, 409);
+  assert.equal(f.db.rows('SELECT * FROM file_proofs').length, 0);
 });
 
 test('DNS checks use the fixed resolver, exact TXT owner, explicit match and bounded errors', async () => {

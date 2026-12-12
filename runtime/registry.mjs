@@ -1,4 +1,5 @@
 import { parseDescriptor, externalLinkError } from './descriptor.mjs';
+import { siteProof } from './site-proof.mjs';
 import gallery from '../examples/rileys-room-32.json' with { type: 'json' };
 
 export class Problem extends Error {
@@ -39,6 +40,9 @@ export function setupRegistry(db) {
   );
   db.run('CREATE INDEX IF NOT EXISTS command_expiry ON commands(at)');
   db.run('CREATE TABLE IF NOT EXISTS suspended(place TEXT PRIMARY KEY)');
+  // Older deployments only understand DNS. Keep file proofs separate so they
+  // can never be mistaken for DNS control after a rollback.
+  db.run('CREATE TABLE IF NOT EXISTS file_proofs(place TEXT PRIMARY KEY, challenge TEXT NOT NULL, valid_until INTEGER NOT NULL)');
   db.run(
     'CREATE TABLE IF NOT EXISTS erasure_fences(principal_hash TEXT PRIMARY KEY, until_ms INTEGER NOT NULL)',
   );
@@ -54,6 +58,7 @@ export async function eraseOwner(db, owner, now = Date.now()) {
     db.run('DELETE FROM erasure_fences WHERE until_ms<=?', now);
     db.run('INSERT OR REPLACE INTO erasure_fences VALUES(?,?)', tag, now + day);
     db.run('DELETE FROM suspended WHERE place IN (SELECT id FROM places WHERE owner=?)', owner);
+    db.run('DELETE FROM file_proofs WHERE place IN (SELECT id FROM places WHERE owner=?)', owner);
     db.run('DELETE FROM editions WHERE place IN (SELECT id FROM places WHERE owner=?)', owner);
     db.run('DELETE FROM places WHERE owner=?', owner);
     db.run('DELETE FROM commands WHERE owner=?', owner);
@@ -153,15 +158,24 @@ export function resolve(db, id, now, version, allowed = null) {
   const [row] = db.rows(published + ' AND p.id=?', now, id);
   if (!row || !eligible(row, allowed)) throw new Problem(404, 'place_unavailable');
   if (version !== undefined && String(row.version) !== version) throw new Problem(409, 'place_changed');
-  return { place: profile(row), target: readEdition(row.text).launch.url };
+  return { place: profile(row), target: new URL(readEdition(row.text).launch.url).href };
 }
+const owned = `SELECT p.*, e.digest AS live_digest, e.audience, e.valid_until, e.authority,
+  e.text AS live_text, s.place AS suspended, f.valid_until AS file_until
+  FROM places p LEFT JOIN editions e ON e.place=p.id AND e.version=p.active
+  LEFT JOIN suspended s ON s.place=p.id
+  LEFT JOIN file_proofs f ON f.place=p.id AND f.challenge=p.challenge
+  WHERE p.owner=?`;
 function ownRow(db, owner, id) {
-  const [row] = db.rows('SELECT * FROM places WHERE id=? AND owner=?', id, owner);
+  const [row] = db.rows(owned + ' AND p.id=?', owner, id);
   if (!row) throw new Problem(404, 'place_unavailable');
   return row;
 }
-function ownerView(row) {
+function ownerView(row, now) {
   const d = readEdition(row.text);
+  const expired = row.valid_until > 0 && row.valid_until <= now;
+  const status = row.suspended ? 'suspended' : !row.active ? 'draft' : expired ? 'expired' : 'published';
+  const verifiedUntil = row.file_until || row.verified_until;
   return {
     id: row.id,
     slug: row.slug,
@@ -169,14 +183,25 @@ function ownerView(row) {
     digest: row.digest,
     descriptor: d,
     descriptorText: row.text,
-    publishedVersion: row.active,
-    verifiedUntil: row.verified_until,
+    status,
+    publishedVersion: status === 'published' ? row.active : null,
+    publication: row.active ? {
+      version: row.active,
+      audience: row.audience,
+      expiresAt: row.valid_until,
+      authority: row.authority,
+      digest: row.live_digest,
+      url: readEdition(row.live_text).launch.url,
+    } : null,
+    verifiedUntil,
+    verifiedBy: verifiedUntil > now ? (row.file_until ? 'file-verified' : 'dns-verified') : null,
     challengeUntil: row.challenge_until,
     dns: { name: '_mxt8-place.' + new URL(d.launch.url).hostname, value: row.challenge },
+    file: siteProof(d.launch.url, row.id, row.challenge),
   };
 }
-export function myPlaces(db, owner) {
-  return db.rows('SELECT * FROM places WHERE owner=? ORDER BY slug', owner).map(ownerView);
+export function myPlaces(db, owner, now = Date.now()) {
+  return db.rows(owned + ' ORDER BY p.slug', owner).map(row => ownerView(row, now));
 }
 function previous(db, owner, key, fingerprint) {
   const [row] = db.rows('SELECT fingerprint,result FROM commands WHERE owner=? AND key=?', owner, key);
@@ -197,15 +222,17 @@ function receipt(db, owner, key, fingerprint, result, now) {
   return result;
 }
 
-// The adapter derives owner from the authenticated account. DNS I/O happens outside
+// The adapter derives owner from the authenticated account. Network I/O happens outside
 // the transaction. Rechecking generation afterwards fences edits and simultaneous requests.
-export async function mutate(db, { owner, key, action, id, input, verifyDNS, clock = Date.now }) {
+export async function mutate(db, { owner, key, action, id, input, verifyDNS, verifyFile, clock = Date.now }) {
   if (!owner || owner === pilotOwner) throw new Problem(401, 'sign_in_required');
   checkKey(key);
   const fields = {
     create: ['descriptorText'],
     edit: ['descriptorText', 'generation'],
     verify: ['generation'],
+    'verify-file': ['generation'],
+    renew: ['generation'],
     publish: ['generation', 'digest', 'audience'],
     withdraw: ['generation'],
   }[action];
@@ -234,11 +261,17 @@ export async function mutate(db, { owner, key, action, id, input, verifyDNS, clo
     if (row.generation !== input.generation) throw new Problem(409, 'revision_conflict');
     return row;
   }
-  if (action === 'verify') {
+  const checking = action === 'verify' || action === 'verify-file';
+  if (checking) {
     const row = current();
     if (row.challenge_until <= clock()) throw new Problem(410, 'challenge_expired');
-    const { dns } = ownerView(row);
-    if (!(await verifyDNS(dns.name, dns.value))) throw new Problem(422, 'dns_proof_missing');
+    const { dns, file } = ownerView(row, clock());
+    if (action === 'verify-file') {
+      if (!file || !verifyFile) throw new Problem(422, 'file_check_unavailable');
+      if (!(await verifyFile(file))) throw new Problem(422, 'file_proof_missing');
+    } else if (!(await verifyDNS(dns.name, dns.value))) {
+      throw new Problem(422, 'dns_proof_missing');
+    }
   }
   return db.atomic(() => {
     const cached = previous(db, owner, key, fingerprint);
@@ -269,21 +302,28 @@ export async function mutate(db, { owner, key, action, id, input, verifyDNS, clo
       );
     } else {
       const row = current();
-      if (action === 'edit') {
-        if (descriptor.slug !== row.slug) throw new Problem(422, 'slug_changed');
+      if (action === 'edit' || action === 'renew') {
+        if (action === 'edit' && descriptor.slug !== row.slug) throw new Problem(422, 'slug_changed');
+        db.run('DELETE FROM file_proofs WHERE place=?', id);
         db.run(
           'UPDATE places SET text=?,digest=?,generation=generation+1,challenge=?,challenge_until=?,verified_until=0 WHERE id=?',
-          input.descriptorText,
-          digest,
+          input.descriptorText ?? row.text,
+          digest ?? row.digest,
           'mxt8-place=' + crypto.randomUUID(),
           now + day,
           id,
         );
-      } else if (action === 'verify') {
+      } else if (checking) {
         if (row.challenge_until <= now) throw new Problem(410, 'challenge_expired');
+        const until = now + 30 * day;
+        if (action === 'verify-file') {
+          db.run('INSERT OR REPLACE INTO file_proofs VALUES(?,?,?)', id, row.challenge, until);
+        } else {
+          db.run('DELETE FROM file_proofs WHERE place=?', id);
+        }
         db.run(
           'UPDATE places SET verified_until=?,generation=generation+1 WHERE id=?',
-          now + 30 * day,
+          action === 'verify' ? until : 0,
           id,
         );
       } else if (action === 'publish') {
@@ -291,7 +331,8 @@ export async function mutate(db, { owner, key, action, id, input, verifyDNS, clo
           throw new Problem(403, 'place_suspended');
         if (!['public', 'link'].includes(input.audience) || input.digest !== row.digest)
           throw new Problem(409, 'publication_changed');
-        if (row.verified_until <= now) throw new Problem(403, 'origin_proof_required');
+        const { verifiedBy, verifiedUntil } = ownerView(row, now);
+        if (!verifiedBy) throw new Problem(403, 'origin_proof_required');
         const version = row.generation + 1;
         db.run(
           'INSERT INTO editions VALUES(?,?,?,?,?,?,?)',
@@ -300,15 +341,15 @@ export async function mutate(db, { owner, key, action, id, input, verifyDNS, clo
           row.text,
           row.digest,
           input.audience,
-          'dns-verified',
-          row.verified_until,
+          verifiedBy,
+          verifiedUntil,
         );
         db.run('UPDATE places SET active=?,generation=? WHERE id=?', version, version, id);
       } else {
         db.run('UPDATE places SET active=NULL,generation=generation+1 WHERE id=?', id);
       }
     }
-    const result = ownerView(ownRow(db, owner, placeId));
+    const result = ownerView(ownRow(db, owner, placeId), now);
     return receipt(db, owner, key, fingerprint, result, now);
   });
 }

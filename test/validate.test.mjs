@@ -8,7 +8,7 @@ import { validateDescriptor, validateText, negotiateCapabilities, MAX_DESCRIPTOR
 
 const fixture = name => JSON.parse(readFileSync(new URL('../examples/' + name + '.json', import.meta.url), 'utf8'));
 const gallery = () => fixture('gallery');
-const venue = () => fixture('business-venue');
+const venue = () => fixture('proposed/connected-web');
 const supported = [{ id: 'org.mxt8.visit-handoff', major: 1 }, { id: 'org.mxt8.return', major: 1 }];
 
 test('builders can generate a direct external door offline, with a visible origin and escaped title', t => {
@@ -26,15 +26,49 @@ test('builders can generate a direct external door offline, with a visible origi
   assert.equal(result.status,0);
   assert.equal(result.stdout.trim(),'<a href="https://studio.example.org/room/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">Visit Studio &amp; &lt;friends&gt; (studio.example.org)</a>');
   assert.equal(generate(venue()).status,1);
+  d.launch.url = 'https://studio.example.org';
+  assert.match(generate(d).stdout, /href="https:\/\/studio.example.org\/"/);
   d.capabilities=[{id:'org.example.identity',major:1,required:true}];
   assert.equal(generate(d).status,1);
+});
+
+test('the direct validator distinguishes working doors from proposed connections', () => {
+  const check = (...args) => spawnSync(process.execPath, [
+    new URL('../bin/mxt8-place.mjs', import.meta.url).pathname, 'validate', ...args,
+  ], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  const all = check('--direct', 'examples/game-world.json', 'examples/personal-room.json', 'examples/virtual-shop.json');
+  assert.equal(all.status, 0);
+  for (const line of all.stdout.trim().split('\n')) assert.equal(JSON.parse(line).directPortal, true);
+  for (const mode of ['connected-web', 'registered-host']) {
+    const path = 'examples/proposed/' + mode + '.json';
+    assert.equal(check(path).status, 0);
+    assert.equal(JSON.parse(check(path).stdout).directPortal, false);
+    const direct = check('--direct', path);
+    assert.equal(direct.status, 1);
+    assert.equal(JSON.parse(direct.stdout).status, 'unsupported-direct-portal');
+  }
+  assert.equal(check('--direct').status, 2);
+});
+test('plain origins work without altering the file digest and ambiguous URLs fail validation', () => {
+  const d = gallery();
+  d.launch.url = 'https://shop.example.org';
+  const bare = validateText(JSON.stringify(d));
+  assert.equal(bare.directPortal, true);
+  d.launch.url += '/';
+  const root = validateText(JSON.stringify(d));
+  assert.equal(root.directPortal, true);
+  assert.notEqual(root.descriptorFileSha256, bare.descriptorFileSha256);
+  for (const path of ['/a b', '/old/../here', '/bad\\path', '/bad\npath']) {
+    d.launch.url = 'https://shop.example.org' + path;
+    assert.equal(validateText(JSON.stringify(d)).ok, false);
+  }
 });
 
 test('a gallery with zero furniture or optional capabilities passes', () => {
   assert.equal(validateDescriptor(gallery()).ok, true);
 });
 test('all three launch modes have valid synthetic examples', () => {
-  for (const name of ['gallery', 'business-venue', 'personal-room']) assert.equal(validateDescriptor(fixture(name)).ok, true);
+  for (const name of ['gallery', 'proposed/connected-web', 'proposed/registered-host']) assert.equal(validateDescriptor(fixture(name)).ok, true);
 });
 test('kind is open-ended and does not require a predefined business category', () => {
   const d = gallery(); d.kind = 'interactive-memory-theatre'; assert.equal(validateDescriptor(d).ok, true);
@@ -97,7 +131,7 @@ test('major version mismatch is not accepted as interoperability', () => {
   assert.equal(r.compatible, false);
 });
 test('existing host transport is a bounded adapter, with no arbitrary URL or script', () => {
-  const d = fixture('personal-room'); d.launch.url = 'https://gallery.example.org/';
+  const d = fixture('proposed/registered-host'); d.launch.url = 'https://gallery.example.org/';
   assert.equal(validateDescriptor(d).ok, false);
   delete d.launch.url; d.launch.hostProtocol = 'runs-anything'; assert.equal(validateDescriptor(d).ok, false);
 });

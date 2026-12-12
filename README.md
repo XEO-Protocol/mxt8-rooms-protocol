@@ -14,6 +14,12 @@ Your world chooses the effect visitors see **when they leave**. The [animated po
 
 Run `npm ci --ignore-scripts` and `npm run portals`, then open [the two-studio example](http://127.0.0.1:4180/examples/animated-portals/). Open Summer’s door and walk into Garage. Open the return door to see Garage’s own effect. Close either door to point it at Riley’s Room 32 or Shopify Skate.
 
+## Make and share your own designs
+
+Start with a [walkable room or space](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/SPACE.md), a [visitor avatar](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/START-HERE.md) or a [departure animation](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/PORTAL.md). A room operator can adapt [Summer’s liquid glass](portals/three/liquid-portal.mjs), [Rick’s green vortex](portals/three/garage-green-portal.mjs) or [Copper Rings](examples/animated-portals/copper-rings.mjs). Test the trip in both directions. Each side controls its own effect.
+
+Publish the design in your own repository. Include a preview, a pinned revision, credits, a licence and a reduced-motion alternative. The [sharing guide and template](https://github.com/XEO-Protocol/mxt8-avatar-protocol/tree/main/designs) help another builder or agent try it. Hosts choose which designs to review and install. A normal HTTPS door needs no avatar, animation or shared presence service.
+
 ## Try the public link pilot
 
 Try the [Summer room](https://mxt8.app/demos/room/). Choose **Explore → Door** and set the entrance to Riley’s Room 32, Shopify Skate or your own HTTPS address. Open the door and walk through. Close it to set another destination. For the local registry, run `npm run pilot` and open `http://127.0.0.1:4179/places`. [Run the gallery example](pilot/README.md).

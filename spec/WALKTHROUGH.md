@@ -21,6 +21,8 @@ Each operator controls admission, moderation, visibility and the departure anima
 
 ## Pairing two openings
 
+Builders can exchange the [optional aperture profile](APERTURES.md) for a rectangular or rounded opening. Its data-only measurements, compatibility check and conformance examples work independently of the visual style. The [Bubble guide](../portals/BUBBLE.md) covers masking, cropping and captured rooms.
+
 1. Pin one source and one destination for the lifetime of the opening. Keep the endpoint keys local to the adapter. A physical doorway can be claimed by only one open pair at a time.
 2. Supply upright frames in metres with finite `{x, y, z, yaw, width, height}`. The origin is the centre of the usable rectangle. Y is up. Local +Z faces into that room. Yaw is in radians around +Y. Use a rectangle that clears the actual jambs, lintel and arch. The floor is `y - height / 2`.
 3. Use the smaller width and height, centred horizontally and bottom-aligned at each floor. Match the visible aperture, clear passage and collision bounds. Preserve the larger architectural surround. Test body radius and head clearance at both ends. Keep the landing and approach free of obstacles and moving leaves. Refuse a pair that cannot provide a safe lane.

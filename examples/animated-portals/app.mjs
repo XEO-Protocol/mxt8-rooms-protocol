@@ -1,5 +1,7 @@
+import { bubble } from '../../portals/three/bubble.mjs';
 import * as THREE from 'three';
 import { DepartureDoor } from '../../portals/doorway.mjs';
+import { FORMAT, agreeOpening } from '../../portals/aperture.mjs';
 import { pairOpenings, stepThrough, openingWindow, canCross } from '../../portals/walkthrough.mjs';
 import { worldPoint, localPoint } from '../../portals/portal-math.mjs';
 import { createPortalRenderer, mountDoor } from '../../portals/three/renderer.mjs';
@@ -17,11 +19,21 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const graphics = createPortalRenderer(renderer);
 const camera = new THREE.PerspectiveCamera(53, 1, 0.012, 32);
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const localStyles = { summer: summerLiquid, garage: garageGreen, copper: copperRings };
+const localStyles = { bubble, summer: summerLiquid, garage: garageGreen, copper: copperRings };
+const unequal = new URLSearchParams(location.search).get('bubble') === '1';
 const worlds = {
-  summer: { ...createStudio(false), name: 'Summer studio', style: 'summer' },
+  summer: { ...createStudio(false, unequal), name: 'Summer studio', style: 'summer' },
   garage: { ...createStudio(true), name: 'Garage studio', style: 'garage' },
 };
+if (unequal) {
+  const offer = world => ({ format: FORMAT, profiles: ['vault', 'rectangle'], frame: world.frame });
+  for (const [a, b] of [[worlds.summer, worlds.garage], [worlds.garage, worlds.summer]]) {
+    a.pair = agreeOpening(offer(a), offer(b), { eye: 1.4 });
+    a.style = 'bubble';
+  }
+  element('sizes').href = '?';
+  element('sizes').textContent = 'Try the original studio doors';
+}
 function fitDoor(world, style) {
   world.surface?.dispose();
   world.style = style;
@@ -62,7 +74,7 @@ window.addEventListener('blur', () => keys.clear());
 
 
 function inFrame(z, frame) {
-  return { ...worldPoint({ x: 0, y: 0.26, z }, frame), yaw: frame.yaw };
+  return { ...worldPoint({ x: 0, y: 1.40 - frame.height/2, z }, frame), yaw: frame.yaw };
 }
 function setCamera() {
   camera.position.set(pose.x, pose.y, pose.z);
@@ -92,7 +104,8 @@ function sync() {
   const target = door.destination, isExternal = target?.kind === 'external';
   const host = isExternal ? new URL(target.url).hostname : '';
   destination.options[0].textContent = worlds[other()].name;
-  destination.disabled = style.disabled = address.disabled = !door.closed || !!travel;
+  destination.disabled = address.disabled = !door.closed || !!travel;
+  style.disabled = unequal || destination.disabled;
   style.value = here().style;
   element('world').textContent = here().name;
   toggle.textContent = door.opening ? 'Close door' : 'Open door';
@@ -145,7 +158,7 @@ function walkLane(seconds, now) {
   const dx = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) * speed;
   const next = { ...pose, x: pose.x + dx * Math.cos(pose.yaw) + dz * Math.sin(pose.yaw),
     z: pose.z - dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw) };
-  const pair = pairOpenings(f, worlds[door.destination.key].frame);
+  const pair = here().pair ?? pairOpenings(f, worlds[door.destination.key].frame);
   const local = localPoint(next, f);
   const halfLane = pair.source.width / 2 - pair.radius;
   local.x = THREE.MathUtils.clamp(local.x, -halfLane, halfLane);
@@ -175,7 +188,7 @@ function move(seconds, reduced) {
       Math.cos(end.yaw - travel.start.yaw)) * eased;
     for (const key of ['x', 'y', 'z']) end[key] = THREE.MathUtils.lerp(travel.start[key], end[key], eased);
     pose = end;
-    const mapped = door.ready && stepThrough(previous, pose, pairOpenings(here().frame, targetWorld.frame));
+    const mapped = door.ready && stepThrough(previous, pose, here().pair ?? pairOpenings(here().frame, targetWorld.frame));
     if (mapped) {
       pose = mapped;
       current = door.destination.key;

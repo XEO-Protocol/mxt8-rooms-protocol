@@ -20,10 +20,13 @@ export function pairOpenings(a, b, radius = 0.22) {
 
 // Call only for an admitted, open pair and a continuous movement segment.
 // The same pose transform works for forward, sideways and backward travel.
-export function stepThrough(previous, next, { source, destination, radius }) {
+export function stepThrough(previous, next, pair) {
+  const { source, destination, radius } = pair;
   if (!finitePoint(previous) || !finitePoint(next) || !Number.isFinite(next.yaw) ||
       (next.pitch !== undefined && !Number.isFinite(next.pitch))) return null;
-  if (!crossing(previous, next, source, destination, radius)) return null;
+  const hit = crossing(previous, next, source, destination, radius);
+  if (!hit) return null;
+  if (pair.aperture && Math.abs(hit.x) > clearHalfWidth(pair, hit.y + source.height / 2)) return null;
   return throughPose(next, source, destination);
 }
 
@@ -38,4 +41,11 @@ export function openingWindow(start, openingMs = 4000, lifetimeMs = 60000) {
 
 export function canCross(opening, now) {
   return !!opening && Number.isFinite(now) && now >= opening.ready && now < opening.until;
+}
+
+export function clearHalfWidth(pair, eyeHeight) {
+  const { width, height, corner, head } = pair.aperture;
+  if (!Number.isFinite(eyeHeight) || eyeHeight < .025 || eyeHeight > height - .025 || eyeHeight + head >= height) return -1;
+  const rise = Math.max(0, eyeHeight + head - height + corner);
+  return width / 2 - corner + Math.sqrt(Math.max(0, corner * corner - rise * rise)) - pair.radius;
 }

@@ -1,12 +1,21 @@
+import { createPreviewCrop } from './preview-crop.mjs';
 import * as THREE from 'three';
 import { aimPortalCamera, cameraFrame } from './paired-camera.mjs';
 import { localPoint } from '../portal-math.mjs';
 import { energyState } from './portal-energy-state.mjs';
 import { createPortalBloom } from './portal-bloom.mjs';
 
-export function mountDoor({ scene, frame, hinge, style, views, swing = 1.72 }) {
+export function mountDoor({ scene, frame, hinge, style, views, swing = 1.72, pair, beforePreview }) {
+  // A negotiated pair owns the native sheet and its smaller live crop.
+  // Passing only frame retains the original, full-rectangle contract.
+  if (pair) frame = pair.localFrame;
   const { sheet: { matrix: basis }, travel } = cameraFrame(frame);
-  const effect = style({ scene, frame, ...views });
+  const effect = style({ scene, frame, ...views, aperture: pair?.aperture });
+  if (pair && !effect.apertureAware) {
+    effect.dispose?.();
+    effect.material.dispose();
+    throw new TypeError('Use an effect that masks the agreed opening');
+  }
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(frame.width, frame.height), effect.material);
   sheet.matrix.copy(basis);
   sheet.matrixAutoUpdate = false;
@@ -14,7 +23,7 @@ export function mountDoor({ scene, frame, hinge, style, views, swing = 1.72 }) {
   scene.add(sheet);
   const closedAngle = hinge.rotation.y;
   return {
-    scene, frame, travel, sheet, effect,
+    scene, frame, travel, sheet, effect, opening: pair?.source ?? frame, beforePreview,
     update(progress, seconds, motion = true) {
       const state = { ...energyState(progress), progress };
       hinge.rotation.y = closedAngle + state.door * swing;
@@ -37,6 +46,7 @@ export function createPortalRenderer(renderer) {
   const surroundings = new THREE.WebGLRenderTarget(1, 1);
   view.texture.colorSpace = surroundings.texture.colorSpace = THREE.SRGBColorSpace;
   const bloom = createPortalBloom(renderer);
+  const crop = createPreviewCrop();
   const remoteCamera = new THREE.PerspectiveCamera();
   const size = new THREE.Vector2();
   const frustum = new THREE.Frustum();
@@ -49,10 +59,13 @@ export function createPortalRenderer(renderer) {
     renderer.getDrawingBufferSize(size);
     const scale = Math.min(1, 1152 / Math.max(size.x, size.y));
     const w = Math.max(1, Math.round(size.x * scale)), h = Math.max(1, Math.round(size.y * scale));
-    if (view.width !== w || view.height !== h) {
-      view.setSize(w, h);
-      surroundings.setSize(w, h);
-    }
+    const rect = source.effect.material.uniforms?.viewRect;
+    const bounds = destination && rect ? crop(camera, source.opening, w, h) : null;
+    if (destination && rect && !bounds) return;
+    if (bounds) bounds.bind(rect);
+    else if (rect) rect.value.set(0, 0, 1, 1);
+    view.setSize(bounds?.width ?? w, bounds?.height ?? h);
+    if (source.effect.captureSurroundings) surroundings.setSize(w, h);
     const previous = renderer.getRenderTarget(), xr = renderer.xr.enabled;
     const hidden = [source, destination].filter(Boolean).flatMap(door => [door.sheet, door.effect.visuals])
       .filter(Boolean).map(object => [object, object.visible]);
@@ -63,6 +76,8 @@ export function createPortalRenderer(renderer) {
       renderer.clear();
       if (destination) {
         aimPortalCamera(camera, source, destination, remoteCamera);
+        bounds?.apply(remoteCamera);
+        destination.beforePreview?.(remoteCamera, view.width, view.height);
         renderer.render(destination.scene, remoteCamera);
       } else {
         renderer.render(externalBackdrop, camera);

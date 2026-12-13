@@ -1,0 +1,5 @@
+{
+  "format": "mxt8-aperture/1",
+  "frame": { "x": 4, "y": 3.1, "z": 2, "yaw": 1.5707963267948966, "width": 1.4, "height": 2.2 },
+  "profiles": ["vault", "rectangle"]
+}

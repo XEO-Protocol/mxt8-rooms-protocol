@@ -6,6 +6,8 @@ Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-r
 
 For walk-through travel, read [the two-way doorway contract](spec/WALKTHROUGH.md). Match both clear openings and test W into the other studio and S back before the same countdown expires. Keep a normal HTTPS option for independent sites.
 
+For different door sizes, give your agent the [Bubble guide](portals/BUBBLE.md) and [measurement profile](spec/APERTURES.md). Exchange one JSON measurement per end. Run `node bin/mxt8-aperture.mjs examples/apertures/arch.json examples/apertures/studio.json` with the examples first and then your own files. A match confirms the dimensions only. The operators separately agree how to admit visitors, show the live view and handle return travel.
+
 For the working portal code, start with [Build an animated departure portal](portals/README.md). Run `npm ci --ignore-scripts` and `npm run portals` to try both directions. The guide covers adapting an existing door, designing your own effect and visiting an independently hosted world.
 
 ## Make a direct door

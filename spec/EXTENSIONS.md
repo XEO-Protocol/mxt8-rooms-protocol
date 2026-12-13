@@ -9,7 +9,7 @@ Examples of proposed MXT8 namespaces:
 | `org.mxt8.visit-handoff` | Scoped authenticated web visit | Only for connected-web mode |
 | `org.mxt8.return` | Visit-bound return control | Part of the connected-web handshake |
 | `org.mxt8.portal-render` | Render a compatible live destination through a doorway | Optional; engine adapter required |
-| [`org.mxt8.portal-walkthrough`](WALKTHROUGH.md) | Walk through a live paired doorway and back on the same opening | Optional major 1 draft, compatible rendering and travel adapters required |
+| [`org.mxt8.portal-walkthrough`](WALKTHROUGH.md) | Walk through a live paired doorway and back on the same opening, optionally using [shared measurements](APERTURES.md) | Optional major 1 draft, compatible rendering and travel adapters required |
 | `org.mxt8.collection-display` | Show a selection of permitted Collection references | Optional |
 | `org.mxt8.ar-object` | Resolve an authorised object into a supported AR viewer | Optional |
 | `org.mxt8.shared-presence` | A separately approved multi-user presence service | Future; not enabled by the core |

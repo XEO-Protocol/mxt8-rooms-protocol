@@ -5,15 +5,15 @@ import {greenPortalState} from './garage-portal-style.mjs';
 export function createGreenPortal(T,view,surroundings,width,height) {
  return new T.ShaderMaterial({name:'Garage · illustrated green portal',toneMapped:false,side:T.FrontSide,
   uniforms:{view:{value:view},surroundings:{value:surroundings},halfSize:{value:new T.Vector2(width/2,height/2)},
-   localToClip:{value:new T.Matrix4()},time:{value:0},reveal:{value:0},ignition:{value:0},settled:{value:0},proximity:{value:1},charge:{value:0}},
+   viewRect: { value: new T.Vector4(0, 0, 1, 1) }, localToClip:{value:new T.Matrix4()},time:{value:0},reveal:{value:0},ignition:{value:0},settled:{value:0},proximity:{value:1},charge:{value:0}},
   vertexShader:/* glsl */`
    varying vec2 local;varying vec4 screen;
    void main(){local=position.xy;screen=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=screen;}
   `,
   fragmentShader:/* glsl */`
-   uniform sampler2D view,surroundings;uniform vec2 halfSize;uniform mat4 localToClip;
+   uniform sampler2D view,surroundings;uniform vec2 halfSize;uniform mat4 localToClip; uniform vec4 viewRect;
    uniform float time,reveal,ignition,settled,proximity,charge;varying vec2 local;varying vec4 screen;
-   vec2 safeUV(vec2 p){return clamp(p,vec2(.001),vec2(.999));}
+   vec2 safeUV(vec2 p){return clamp((p-viewRect.xy)/viewRect.zw,vec2(.001),vec2(.999));}
    vec2 project(vec2 p){vec4 c=localToClip*vec4(p,0.,1.);return c.xy/c.w*.5+.5;}
    float ribbon(float x,float width){return 1.-smoothstep(width,width+.12,abs(sin(x)));}
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

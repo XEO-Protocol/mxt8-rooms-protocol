@@ -35,7 +35,7 @@ export function createLiquidPortal(view, surroundings, width, height) {
     uniforms: {
       view: { value: view }, surroundings: { value: surroundings },
       halfSize: { value: new T.Vector2(width / 2, height / 2) },
-      localToClip: { value: new T.Matrix4() },
+      viewRect: { value: new T.Vector4(0, 0, 1, 1) }, localToClip: { value: new T.Matrix4() },
       time: { value: 0 }, reveal: { value: 0 }, ignition: { value: 0 },
       settled: { value: 0 }, proximity: { value: 1 },
     },
@@ -51,7 +51,7 @@ export function createLiquidPortal(view, surroundings, width, height) {
     fragmentShader: /* glsl */`
       uniform sampler2D view, surroundings;
       uniform vec2 halfSize;
-      uniform mat4 localToClip;
+      uniform mat4 localToClip; uniform vec4 viewRect;
       uniform float time, reveal, ignition, settled, proximity;
       varying vec2 local;
       varying vec4 screen;
@@ -64,7 +64,7 @@ export function createLiquidPortal(view, surroundings, width, height) {
         vec4 clip = localToClip * vec4(p, 0.0, 1.0);
         return clip.xy / clip.w * .5 + .5;
       }
-      vec2 safeUV(vec2 p) { return clamp(p, vec2(.001), vec2(.999)); }
+      vec2 safeUV(vec2 p) { return clamp((p-viewRect.xy)/viewRect.zw, vec2(.001), vec2(.999)); }
       float ridge(float d, float centre, float width) {
         return exp(-pow((d - centre) / width, 2.0));
       }
@@ -104,7 +104,7 @@ export function createLiquidPortal(view, surroundings, width, height) {
           weights += w;
         }
         refracted /= max(weights, vec3(.001));
-        vec3 reflection = texture2D(surroundings, safeUV(project(local - n * .24 + tangent * wave * .12))).rgb;
+        vec3 reflection = texture2D(surroundings, clamp(project(local - n * .24 + tangent * wave * .12), vec2(.001), vec2(.999))).rgb;
         float flow = .65 + .35 * sin(angle * 6.0 - time * 1.4 + wave * 2.0);
         vec3 pearl = mix(vec3(.05, .55, .95), vec3(.78, .94, 1.), .5 + .5 * sin(angle * 3.0 + time * .37));
         vec3 glass = mix(refracted, reflection, .48) * (.44 + .55 * flow);

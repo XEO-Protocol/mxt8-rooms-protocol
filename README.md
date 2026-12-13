@@ -8,6 +8,10 @@ Give builders and their agents [START-HERE.md](START-HERE.md). The shared protoc
 
 Start with a [virtual shop](examples/virtual-shop.json), [game world](examples/game-world.json), [personal space](examples/personal-room.json), [business venue](examples/business-venue.json) or [gallery](examples/gallery.json). Replace the sample details and URL with your own. The `kind` field is open to other types of place.
 
+## Connect different door sizes
+
+Try [Bubble with mismatched doors](portals/BUBBLE.md). Each operator measures their own doorway. The [optional geometry profile](spec/APERTURES.md) gives both builders the same visible opening and walking limits. A local animated surround fills the remaining space. Use the [offline checker](bin/mxt8-aperture.mjs) to compare measurements before integrating your engines. A [captured-room adapter](portals/three/rad-view.mjs) is available for Gaussian splat scenes.
+
 ## Build the animated portal
 
 Your world chooses the effect visitors see **when they leave**. The [animated portal builder guide](portals/README.md) includes the original [Summer liquid-glass code](portals/three/liquid-portal.mjs), the [Garage green vortex code](portals/three/garage-green-portal.mjs) and a [small custom effect you can adapt](examples/animated-portals/copper-rings.mjs).

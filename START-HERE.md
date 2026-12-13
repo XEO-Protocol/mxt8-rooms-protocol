@@ -2,9 +2,11 @@
 
 Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-rooms-protocol) and the following prompt.
 
-> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose Summer liquid glass, Garage green or a departure effect of my own. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
+> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose White glow, Deep space, Summer liquid glass, Garage green or my own departure effect. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
 
 For walk-through travel, read [the two-way doorway contract](spec/WALKTHROUGH.md). Match both clear openings and test W into the other studio and S back before the same countdown expires. Keep a normal HTTPS option for independent sites.
+
+**Want a ready-made effect?** Try [White glow](portals/BUBBLE.md#white-glow) for a moving opening shaped like the smaller door or [Deep space](portals/BUBBLE.md#deep-space) for a dark star field. A world [without a door](portals/BUBBLE.md#worlds-without-doors) can mark a free-standing threshold. The connection protocol leaves the appearance to each builder.
 
 For different door sizes, give your agent the [Bubble guide](portals/BUBBLE.md) and [measurement profile](spec/APERTURES.md). Exchange one JSON measurement per end. Run `node bin/mxt8-aperture.mjs examples/apertures/arch.json examples/apertures/studio.json` with the examples first and then your own files. A match confirms the dimensions only. The operators separately agree how to admit visitors, show the live view and handle return travel.
 

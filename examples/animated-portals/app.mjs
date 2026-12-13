@@ -1,3 +1,4 @@
+import { deepSpace, doorGlow } from '../../portals/three/bubble-styles.mjs';
 import { bubble } from '../../portals/three/bubble.mjs';
 import * as THREE from 'three';
 import { DepartureDoor } from '../../portals/doorway.mjs';
@@ -19,21 +20,33 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const graphics = createPortalRenderer(renderer);
 const camera = new THREE.PerspectiveCamera(53, 1, 0.012, 32);
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const localStyles = { bubble, summer: summerLiquid, garage: garageGreen, copper: copperRings };
-const unequal = new URLSearchParams(location.search).get('bubble') === '1';
+const localStyles = { 'deep-space': deepSpace, 'door-glow': doorGlow, bubble, summer: summerLiquid, garage: garageGreen, copper: copperRings };
+const params = new URLSearchParams(location.search);
+const unequal = params.get('bubble') === '1';
+// This opt-in example gives both studios rectangular doors with matching
+// light. Changing a departure style in the menu only affects that studio.
+const matched = params.get('effect') === 'door-glow';
+let current = params.get('world') === 'garage' ? 'garage' : 'summer';
 const worlds = {
   summer: { ...createStudio(false, unequal), name: 'Summer studio', style: 'summer' },
   garage: { ...createStudio(true), name: 'Garage studio', style: 'garage' },
 };
 if (unequal) {
-  const offer = world => ({ format: FORMAT, profiles: ['vault', 'rectangle'], frame: world.frame });
+  const offer = world => ({ format: FORMAT, profiles: matched ? ['rectangle'] : ['vault', 'rectangle'], frame: world.frame });
   for (const [a, b] of [[worlds.summer, worlds.garage], [worlds.garage, worlds.summer]]) {
     a.pair = agreeOpening(offer(a), offer(b), { eye: 1.4 });
-    a.style = 'bubble';
+    a.style = matched ? 'door-glow' : 'bubble';
   }
+  // Only effects that respect the negotiated opening may use these doors.
+  for (const option of element('style').options)
+    option.disabled = !['bubble', 'deep-space', 'door-glow'].includes(option.value);
   element('sizes').href = '?';
   element('sizes').textContent = 'Try the original studio doors';
 }
+// An explicit example link can choose this installed effect for the
+// departure only. The other studio keeps its own return style.
+if (params.get('effect') === 'deep-space') worlds[current].style = 'deep-space';
+if (matched && !unequal) worlds[current].style = 'door-glow';
 function fitDoor(world, style) {
   world.surface?.dispose();
   world.style = style;
@@ -49,7 +62,6 @@ const external = {
   shopify: { protocol: 'mxt8-rooms-connection/0.1-draft.1', slug: 'shopify-skate', title: 'Shopify Skate',
     kind: 'experience', revision: '1', launch: { mode: 'external-web', url: 'https://bfcm.shopify.com/skate' }, capabilities: [] },
 };
-let current = new URLSearchParams(location.search).get('world') === 'garage' ? 'garage' : 'summer';
 const here = () => worlds[current];
 const other = () => current === 'summer' ? 'garage' : 'summer';
 const door = new DepartureDoor();
@@ -105,7 +117,7 @@ function sync() {
   const host = isExternal ? new URL(target.url).hostname : '';
   destination.options[0].textContent = worlds[other()].name;
   destination.disabled = address.disabled = !door.closed || !!travel;
-  style.disabled = unequal || destination.disabled;
+  style.disabled = destination.disabled;
   style.value = here().style;
   element('world').textContent = here().name;
   toggle.textContent = door.opening ? 'Close door' : 'Open door';
@@ -130,7 +142,11 @@ function sync() {
 }
 destination.onchange = choose;
 address.oninput = choose;
-style.onchange = () => { if (door.closed) fitDoor(here(), style.value); sync(); };
+style.onchange = () => {
+  if (door.closed && style.selectedOptions[0]?.disabled === false && Object.hasOwn(localStyles, style.value))
+    fitDoor(here(), style.value);
+  sync();
+};
 function close() {
   lifetime = null;
   secondsLeft = undefined;

@@ -20,6 +20,39 @@ Open [Bubble with unequal doors](http://127.0.0.1:4180/examples/animated-portals
 
 The sample studios are procedural. They need no scan, directory, account or GPU rental. They share a local renderer and simulate one visitor. For the browser regression, install Chrome or set `CHROME_PATH` to a compatible executable and run `node --test test/browser/portals.test.mjs`.
 
+## White glow
+
+After starting `npm run portals`, open [the two White glow doors](http://127.0.0.1:4180/examples/animated-portals/?bubble=1&effect=door-glow). Select **Open door**. The smaller studio doorway sets the shape of both live windows. A moving band of light follows the edges and fills the unused area of the larger door. The opening clears to the agreed sill as you approach.
+
+| Larger frame looking into Garage | Smaller frame looking back into Summer |
+| --- | --- |
+| ![A moving upright opening surrounded by white light in the wide door](door-glow.jpg) | ![The same outline set inside a smaller door with a narrow glowing border](door-glow-return.jpg) |
+
+The example uses the existing `rectangle` measurement at both ends. If one opening is wider but shorter, take the smaller **width** and smaller **height** independently. The example keeps the live camera at true scale throughout. A decorative outline never grants extra walking clearance. The vault profile also works with this effect.
+
+## Deep space
+
+Open [Deep space in the larger doorway](http://127.0.0.1:4180/examples/animated-portals/?bubble=1&effect=deep-space) and select **Open door**. Move left and right with A and D. Nearby stars shift against distant ones. Three projected layers give the black surround depth without a sky texture or extra scene render. Only the opening shows the destination.
+
+![An irregular luminous bubble looking into the workshop, with a black star field around it](deep-space.jpg)
+
+Try either effect from the **Departure effect** menu while the door is closed. The other studio keeps its own selection. Both styles honour reduced motion, reuse the cropped camera and keep the same clock on the way back.
+
+In the example code below, import `doorGlow` or `deepSpace` from [bubble-styles.mjs](three/bubble-styles.mjs) and set `style` on just the side you want to change. You can also use the [ready-made JSON recipes and local adapter](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/PORTAL.md#a-portable-effect-recipe). Install the reviewed factory in your application first. The recipes contain no executable code.
+
+## Worlds without doors
+
+Choose a clear patch of ground, a freestanding gate or another landmark. Measure the upright area you want people to cross. Keep a clear approach and landing at both ends. For the Three.js example you can omit `hinge` entirely. With the setup below, a paired threshold in an open space can use this call in place of the hinged `doorA`.
+
+```js
+import { deepSpace, doorGlow } from './portals/three/bubble-styles.mjs';
+
+const doorA = mountDoor({ scene: sceneA, pair: ab, views: graphics.views, style: deepSpace });
+const doorB = mountDoor({ scene: sceneB, pair: ba, views: graphics.views, style: doorGlow });
+```
+
+Both the presets and the Three.js host are optional. The hosts agree on the usable passage, camera mapping, permission, timing, crossing and return. Each chooses its own visual treatment. To share a design, publish its source and preview with a [design card](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/README.md). A plain HTTPS visit remains available independently.
+
 ## For a builder or an AI agent
 
 > Keep my world in its existing engine. Read spec/WALKTHROUGH.md and spec/APERTURES.md. Measure one usable exit and its landing. Give me a small endpoint JSON and compare it with my neighbour’s file offline. Show the common shape, the blocked edges, the view from each side and a trip back on the same timer. Tell me which parts require an agreement with the other operator. Keep my ordinary HTTPS visit available.
@@ -28,7 +61,7 @@ Start with [one endpoint](../examples/apertures/arch.json). Agree with the other
 
 ## Add it to an existing Three.js host
 
-Use two trusted scenes with holes in their walls, stationary frames and hinged door leaves. `offerA` and `offerB` below are parsed measurements. `sceneA`, `hingeA`, `sceneB`, `hingeB`, the renderer and viewer camera belong to your application. Supply the actual eye and body dimensions of your controller.
+Use two trusted scenes with stationary frames. If you use walls, leave a clear opening in each one. `offerA` and `offerB` below are parsed measurements. `sceneA`, `hingeA`, `sceneB`, `hingeB`, the renderer and viewer camera belong to your application. Supply the actual eye and body dimensions of your controller.
 
 ```js
 import { agreeOpening } from './portals/aperture.mjs';
@@ -63,7 +96,7 @@ Call `draw` with a live destination only while the pair is authorised. Use the s
 
 ### Keep the border local
 
-`pair.localFrame` covers the complete native opening. `pair.source` bounds the smaller live view. The shader aligns both at the sill, calculates the signed distance to a fixed rounded arch and reads the other room only inside it. The opaque film, glints and moving rim outside use local maths. Pausing animation leaves the clear passage unchanged. A creator can change the film without editing the geometry file.
+`pair.localFrame` covers the complete native opening. `pair.source` bounds the smaller live view. The original Nacre shader aligns both at the sill, calculates the signed distance to a fixed rounded arch and reads the other room only inside it. The opaque film, glints and moving rim outside use local maths. Pausing animation leaves the clear passage unchanged. A creator can change the film without editing the geometry file.
 
 For your own factory, inspect [bubble.mjs](three/bubble.mjs). Honour `frame`, `aperture`, the local mask, `viewRect` and reduced motion before declaring `apertureAware: true`. The host rejects an unmasked factory passed with `pair`. Full rectangular effects still work with `frame` alone. A world can choose a different departure effect from its neighbour when both honour the same agreed shape. Use the [shared preset format](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/PORTAL.md) only with reviewed local factories.
 

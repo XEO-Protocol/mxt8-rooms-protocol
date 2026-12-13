@@ -7,6 +7,7 @@ import { agreeOpening, endpoint } from '../portals/aperture.mjs';
 import { clearHalfWidth, stepThrough } from '../portals/walkthrough.mjs';
 import { createPreviewCrop } from '../portals/three/preview-crop.mjs';
 import { cameraFrame, aimPortalCamera } from '../portals/three/paired-camera.mjs';
+import { deepSpace, doorGlow } from '../portals/three/bubble-styles.mjs';
 import { bubble } from '../portals/three/bubble.mjs';
 import { mountDoor } from '../portals/three/renderer.mjs';
 import { createRadView } from '../portals/three/rad-view.mjs';
@@ -132,6 +133,54 @@ test('the Bubble sheet spans the native frame, crops to the passage and honours 
   door.dispose();
   assert.equal(scene.children.length,0);
   assert.throws(() => mountDoor({ ...opts, style:()=>({material:new MeshBasicMaterial()}) }), /masks/);
+});
+
+test('Deep space respects either opening, freezes the rim and leaves the view owned by the renderer', () => {
+  for (const pair of [agreeOpening(a, b), agreeOpening(b, a)]) {
+    const scene = new Scene(), hinge = new Group();
+    const view = { dispose() { assert.fail('host owns the texture'); } };
+    const door = mountDoor({ scene, hinge, pair, views: { view }, style: deepSpace });
+    const u = door.effect.material.uniforms;
+    assert.equal(door.sheet.geometry.parameters.width, pair.localFrame.width);
+    assert.deepEqual(u.halfSize.value.toArray(), [pair.aperture.width / 2, pair.aperture.height / 2]);
+    assert.equal(u.floorOffset.value, pair.localFrame.height / 2);
+    assert.equal(u.corner.value, pair.aperture.corner);
+    assert.deepEqual(u.viewRect.value.toArray(), [0, 0, 1, 1]);
+    assert.equal(u.view.value, view);
+    door.update(1, .05, true);
+    const phase = u.phase.value;
+    assert.ok(phase > 0 && door.effect.bloom() > 0);
+    door.update(1, .05, false);
+    assert.equal(u.phase.value, phase);
+    assert.equal(u.reveal.value, 1);
+    door.update(0, .05, false);
+    assert.equal(u.reveal.value, 0);
+    assert.equal(door.effect.bloom(), 0);
+    door.dispose();
+    assert.equal(scene.children.length, 0);
+  }
+});
+
+test('White glow fits the smaller rectangle with or without a physical door', () => {
+  const narrow = { ...b, profiles: ['rectangle'] };
+  for (const pair of [agreeOpening(a, narrow), agreeOpening(narrow, a)]) {
+    const scene = new Scene();
+    const door = mountDoor({ scene, pair, views: { view: null }, style: doorGlow });
+    const u = door.effect.material.uniforms;
+    assert.equal(door.opening.width, narrow.frame.width);
+    assert.equal(door.opening.height, narrow.frame.height);
+    assert.equal(door.opening.y - door.opening.height / 2, pair.localFrame.y - pair.localFrame.height / 2);
+    assert.equal(u.corner.value, 0);
+    assert.equal(door.sheet.geometry.parameters.width, pair.localFrame.width);
+    door.update(1, .04, true);
+    assert.ok(door.sheet.visible);
+    door.update(1, .04, false);
+    close(u.phase.value, .04);
+    door.update(0, .04, false);
+    assert.equal(door.sheet.visible, false);
+    door.dispose();
+    assert.deepEqual(scene.children, []);
+  }
 });
 
 test('scan adapter rejects a descriptor URL, waits for a first draw and releases a pending view', async t => {

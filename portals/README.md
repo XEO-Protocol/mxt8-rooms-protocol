@@ -13,6 +13,8 @@ The world the visitor is **leaving** chooses the portal they see. Summer can sen
 
 The [Bubble creator guide](BUBBLE.md) includes a live unequal-door example, an offline fit check, a cropped Three.js view and an optional Gaussian splat adapter. Use [the measurement profile](../spec/APERTURES.md) to implement the same agreement in a different engine.
 
+Choose a **Departure effect** while the demo door is closed. Each selection belongs to the studio you are in. You can also [place a threshold without a door](BUBBLE.md#worlds-without-doors). Sharing a crossing does not require the same artwork, a physical hinge or a particular renderer.
+
 ## Run the two originals
 
 Run these commands in the repository root with Node.js 22.13 or newer.
@@ -31,6 +33,8 @@ Close the same door, select **Riley’s Room 32**, **Shopify Skate** or **Anothe
 | **Summer · Liquid glass** | [Glass and refraction shader](three/liquid-portal.mjs), [energy ribbons, arcs and projected light](three/portal-energy.mjs), [timing and light intensity](three/portal-energy-state.mjs) |
 | **Garage · Green vortex** | [Illustrated ink, lime spirals, ribbons and projected light](three/garage-green-portal.mjs), [colour and motion state](three/garage-portal-style.mjs) |
 | **Bubble · Nacre** | [Rounded doorway and animated surround](three/bubble.mjs), [screen crop](three/preview-crop.mjs), [guide](BUBBLE.md) |
+| **Bubble · White glow** | [Door-shaped live window with a moving white border](three/bubble-styles.mjs), [preview on both sides](BUBBLE.md#white-glow) |
+| **Bubble · Deep space** | [Three layers of stars with parallax](three/bubble-styles.mjs), [preview and setup](BUBBLE.md#deep-space) |
 | **Custom · Copper rings** | [Complete single-file effect](../examples/animated-portals/copper-rings.mjs). Select it under **Departure effect** to try it in either studio. |
 | **Shared by the originals** | [Preset factories](three/styles.mjs), [hinge, cameras and scene capture](three/renderer.mjs), [HDR bloom](three/portal-bloom.mjs), [reversible sequence](portal-sequence.mjs) |
 

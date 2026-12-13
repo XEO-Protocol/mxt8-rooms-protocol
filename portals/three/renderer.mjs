@@ -21,18 +21,19 @@ export function mountDoor({ scene, frame, hinge, style, views, swing = 1.72, pai
   sheet.matrixAutoUpdate = false;
   sheet.visible = false;
   scene.add(sheet);
-  const closedAngle = hinge.rotation.y;
+  // A free-standing threshold can have a frame without a swinging leaf.
+  const closedAngle = hinge?.rotation.y;
   return {
     scene, frame, travel, sheet, effect, opening: pair?.source ?? frame, beforePreview,
     update(progress, seconds, motion = true) {
       const state = { ...energyState(progress), progress };
-      hinge.rotation.y = closedAngle + state.door * swing;
+      if (hinge) hinge.rotation.y = closedAngle + state.door * swing;
       sheet.visible = progress > 0;
       effect.update(state, seconds, motion);
       return state;
     },
     dispose() {
-      hinge.rotation.y = closedAngle;
+      if (hinge) hinge.rotation.y = closedAngle;
       effect.dispose?.();
       sheet.removeFromParent();
       sheet.geometry.dispose();

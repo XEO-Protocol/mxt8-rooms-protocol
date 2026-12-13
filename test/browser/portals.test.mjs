@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 // Exercise both live cameras in the public example without a directory or CDN.
-test('originals and unequal Bubble doors support reverse walking on one clock', { timeout: 90000 }, async t => {
+test('originals and optional Bubble effects support reverse walking on one clock', { timeout: 90000 }, async t => {
   const server = spawn(process.execPath, [fileURLToPath(new URL('../../examples/animated-portals/serve.mjs', import.meta.url))],
     { env: { ...process.env, PORT: '0' } });
   t.after(() => server.kill());
@@ -49,6 +49,37 @@ test('originals and unequal Bubble doors support reverse walking on one clock', 
         await page.waitForSelector('#walk:enabled');
       }
     }
+    await page.click('#toggle');
+    await page.waitForSelector('#destination:enabled');
+    // A builder can install the stars on one side, keeping the return preset.
+    assert.equal(await page.isEnabled('#style'), true);
+    if (small) assert.equal(await page.isDisabled('#style option[value="garage"]'), true);
+    await page.selectOption('#style', 'deep-space');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.click('#toggle');
+    await page.waitForSelector('#walk:enabled');
+    assert.equal(await page.isDisabled('#style'), true);
+    await page.click('#walk');
+    await arrive('Garage studio');
+    await page.waitForSelector('#walk:enabled');
+    assert.equal(await page.inputValue('#style'), small ? 'bubble' : 'garage');
+    await page.click('#walk');
+    await arrive('Summer studio');
+    await page.waitForSelector('#walk:enabled');
+    assert.equal(await page.inputValue('#style'), 'deep-space');
+    await page.click('#toggle');
+    await page.waitForSelector('#destination:enabled');
+    await page.selectOption('#style', 'door-glow');
+    await page.click('#toggle');
+    await page.waitForSelector('#walk:enabled');
+    await page.click('#walk');
+    await arrive('Garage studio');
+    await page.waitForSelector('#walk:enabled');
+    assert.equal(await page.inputValue('#style'), small ? 'bubble' : 'garage');
+    await page.click('#walk');
+    await arrive('Summer studio');
+    await page.waitForSelector('#walk:enabled');
+    assert.equal(await page.inputValue('#style'), 'door-glow');
     await page.click('#toggle');
     await page.waitForSelector('#destination:enabled');
     await page.selectOption('#destination', 'rileys');

@@ -9,7 +9,7 @@ const allowed = new Map([
   [entry + 'vendor/three.core.js', '/node_modules/three/build/three.core.js'],
   ...['/examples/rileys-room-32.json', '/runtime/descriptor.mjs', '/runtime/schema.generated.mjs',
     '/portals/doorway.mjs', '/portals/aperture.mjs', '/portals/walkthrough.mjs', '/portals/portal-math.mjs', '/portals/portal-sequence.mjs',
-    ...['styles', 'bubble', 'preview-crop', 'paired-camera', 'renderer', 'portal-bloom', 'portal-energy-state', 'portal-energy', 'liquid-portal',
+    ...['styles', 'bubble', 'bubble-styles', 'preview-crop', 'paired-camera', 'renderer', 'portal-bloom', 'portal-energy-state', 'portal-energy', 'liquid-portal',
       'garage-portal-style', 'garage-green-portal'].map(name => '/portals/three/' + name + '.mjs')].map(path => [path, path]),
 ]);
 const types = { html: 'text/html; charset=utf-8', css: 'text/css', json: 'application/json', js: 'text/javascript', mjs: 'text/javascript' };

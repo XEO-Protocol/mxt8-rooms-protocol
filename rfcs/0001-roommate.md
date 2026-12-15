@@ -33,6 +33,16 @@ Propose this only for personal rooms with a delegated assistant. A Letter is an 
 4. **Confirm.** Recheck the address, admission, block state and mailbox policy. Commit once under the reviewed attempt key. Retries with identical content return the same receipt. An uncertain result stays pending while status is checked. A delivery receipt does not mean the owner read the Letter. Authorise reading and deletion independently, expire data on the disclosed schedule and support reporting. A visitor never gets a mailbox listing.
 5. **End.** Destroy private visit state on exit. A deliberately delivered Letter has its own disclosed lifetime. No automatic follow-up, public answer, cross-world thread or grant transfer. Owner presence does not silently add them to an existing private exchange.
 
+## Design a Roommate
+
+Let the owner choose a name, an [avatar](../examples/visits/avatar.mjs), a greeting, topics, and whether to answer when they are away. Offer a preview as a visitor and an immediate off switch. A world can supply an authored character, an approved FAQ or an independently operated assistant. Distinguish a scripted answer, an AI response and a human message in the UI.
+
+Hook up replies on the home service. Verify the room owner there, bind a locally reviewed adapter to that owner's grant and keep the provider, secrets, billing and private data there. Pass only the question and owner-approved knowledge needed for that answer. The [offline example](../examples/chat/model.mjs) uses a trusted function as a stand-in. A visitor, uploaded avatar or place manifest cannot supply a callback, credential, arbitrary URL or executable. When the adapter is down or revoked, turn off replies and leave the other room functions alone.
+
+## Come with me
+
+An owner may also want their Roommate to travel. The [companion proposal](../spec/COMPANIONS.md) separates appearance and following from the private answer grant. A visitor talking to a room's resident cannot take them away. A guest's own companion can accompany them without replacing the venue's guide.
+
 ## Rollout and review
 
 - **First, shared human chat.** Try two independent visitors in one instance and a third in another. Verify membership changes, moderated and removed messages, duplicate delivery, mute, block, report, delayed packets after travel, short outages, focus and a clear portal on phone, tablet and controller. Either operator can decline chat while keeping travel.

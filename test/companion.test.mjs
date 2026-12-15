@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCompanion } from '../examples/visits/companion.mjs';
+import { fallback } from '../examples/visits/avatar.mjs';
+import { fixtureLook } from '../examples/visits/hosts.mjs';
+
+test('only the owner-side controller follows a confirmed trip, once per leg', () => {
+  const home = {}, gallery = {}, back = {};
+  const allowed = new Set([home,gallery,back]);
+  const pet = createCompanion({ name: 'Moss', style: 'orbit' }, {mayAppear: visit => allowed.has(visit)});
+  assert.equal(pet.body(home), null);
+  assert.equal(pet.follow(home), true);
+  assert.equal(pet.body(home).formation, 'alongside');
+  assert.equal(pet.body(home, { narrow:true }).formation, 'behind');
+  assert.equal(pet.body(gallery), null);
+  assert.equal(pet.follow(gallery), false);
+  assert.equal(pet.arrived(home,gallery), true);
+  assert.equal(pet.arrived(home,gallery), false);
+  assert.equal(pet.arrived(gallery,home), false);
+  assert.equal(pet.body(home), null);
+  assert.equal(pet.body(gallery).style, 'orbit');
+  assert.equal(pet.arrived(gallery,back), true);
+  assert.equal(pet.body(gallery), null);
+  assert.equal(pet.body(back).name, 'Moss');
+  pet.sendHome();
+  assert.equal(pet.body(back), null);
+  assert.equal(pet.arrived(back,{}), false);
+});
+
+test('a custom avatar compresses to a light when another human joins, without losing the design', () => {
+  const look = structuredClone(fixtureLook), home = {};
+  assert.equal(look.kind,'figure');
+  const pet = createCompanion({ name:'Étoile', look, messages:['private'], provider:'local' }, {mayAppear:()=>true});
+  pet.follow(home);
+  look.parts.length = 0;
+  const body = pet.body(home);
+  assert.deepEqual(body,{role:'companion',name:'Étoile',look:fixtureLook,style:null,formation:'alongside'});
+  body.look.parts.length = 0;
+  assert.deepEqual(pet.body(home,{people:2}).look,{...fallback,tint:fixtureLook.tint});
+  assert.equal(pet.body(home,{people:3}).formation,'behind');
+  assert.deepEqual(pet.body(home).look, fixtureLook);
+  assert.throws(()=>createCompanion({name:'Bad',look:{...fallback,url:'https://invalid.example'}}));
+  assert.throws(()=>createCompanion({name:'<script>'}));
+  assert.throws(()=>createCompanion({name:'Moss',style:'execute'}));
+});
+
+test('waiting, revoked consent, missing approval and expiry never leave an active clone', () => {
+  const a={}, b={}, c={};
+  let time=0, permit=true;
+  assert.equal(createCompanion({name:'Moss'}).follow(a),false);
+  const pet=createCompanion({name:'Moss'},{mayAppear:v=>permit && v!==c, now:()=>time});
+  pet.follow(a);
+  assert.ok(pet.waitHere(a));
+  assert.equal(pet.body(a).formation,'waiting');
+  pet.follow(a);
+  assert.equal(pet.body(a).formation,'alongside');
+  pet.waitHere(a);
+  assert.equal(pet.arrived(a,b),false);
+  assert.equal(pet.body(a),null);
+  assert.equal(pet.body(b),null);
+  pet.follow(a);
+  assert.equal(pet.arrived(a,c),false);
+  assert.equal(pet.body(c),null);
+  pet.follow(a);
+  permit=false;
+  assert.equal(pet.body(a),null);
+  permit=true;
+  assert.equal(pet.body(a),null);
+  pet.follow(a);
+  time+=899999;
+  assert.ok(pet.arrived(a,b));
+  time++;
+  assert.equal(pet.body(b),null);
+});

@@ -2,6 +2,8 @@
 
 **Local prototype · W04–W06.** One visitor offers a hand to another nearby visitor. Accepting lets the named lead steer the group. Everyone keeps their own view, identity, decisions and immediate exit. Each destination requires a separate decision. A direct HTTPS door works for an individual as usual.
 
+For an owner and a designed character see [travelling Roommates](COMPANIONS.md). Reuse the formation and path. Keep every person’s invitation, identity and release controls separate.
+
 ## One local room
 
 - Start with **Take my hand**, identify the lead and give the recipient a choice to accept, decline or ignore. Expire old offers. Provide **Let go** throughout on keyboard, touch and controller. Back should stop guidance before doing anything else. On disconnect, stop following. This example releases the party if its lead leaves. To change leaders, release and ask again.

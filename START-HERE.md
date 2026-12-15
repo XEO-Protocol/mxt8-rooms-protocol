@@ -16,6 +16,10 @@ For the working portal code, start with [Build an animated departure portal](por
 
 Start with the [mapping and integration example](spec/CONTROLS.md), then open the [studio adapter](examples/animated-portals/controls.mjs). Try Jump, Choose destination, Walk through, Back, a remap and disconnect. Keep the same prompt for the action that actually runs. Use the [guest tests](spec/GUEST-VISITS.md) and [guided travel examples](spec/TOGETHER.md) only in an isolated test environment. An ordinary direct door sends no visitor profile.
 
+## Offer chat where it fits
+
+Read [Chat in a space or personal room](spec/CHAT.md) and the [Roommate proposal](rfcs/0001-roommate.md). Tell your agent which visitors can talk, who handles reports and how long messages are kept. Rehearse with synthetic visitors first. Skip both proposals for a world without chat.
+
 ## Make a direct door
 
 1. Install dependencies with `npm ci --ignore-scripts`.

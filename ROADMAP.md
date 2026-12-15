@@ -28,6 +28,7 @@ The standalone registry runs locally. MXT8 operates a [live directory and creato
 | W02–03 | [Guest decision and return](spec/GUEST-VISITS.md) with two local origins, independent session state and a simulated private channel | Independent servers, durable recovery and real session binding |
 | W04–06 | [Pairs, follower lights and per-person passage](spec/TOGETHER.md) in local fixtures | Integrate the host movement and collision adapters, rehearse turns, reversals, interruption and release |
 | W07 | Simulated rain shared in one test instance with a second instance isolated | Two people, then three, on separate devices and networks. Verify a shared action and independent recovery |
+| Optional chat | [Two chat profiles](spec/CHAT.md) and [Roommate proposal](rfcs/0001-roommate.md) with synthetic in-memory tests | Check human conversation in isolated instances first, then Letter delivery, then revocable private answers. Each needs a reviewed host integration. |
 
 The controls and guest fixtures do not change the public directory, enable account delegation or give a connected site any additional authority.
 

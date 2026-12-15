@@ -14,6 +14,10 @@ Try the [optional shared controls](spec/CONTROLS.md) in the two-studio demo. **A
 
 Builders can copy the [two small modules](controls/) into an existing project, change defaults and keep their own game actions. The [game template](examples/game-world.json) shows the optional declaration. A direct door still works without the extension.
 
+## Design conversation in your world
+
+The [chat proposal](spec/CHAT.md) shows how to give orbs speech bubbles and let visitors catch up in a drawer. Public spaces can have a guide. Personal rooms can offer a [Roommate and private Letters](rfcs/0001-roommate.md). Try the offline behaviour with `node --test test/chat.test.mjs`. Operators choose their own services. No live chat service is included.
+
 ## Test visitor continuity locally
 
 Try [one guest visiting and returning](spec/GUEST-VISITS.md) and [travelling together](spec/TOGETHER.md). The test fixtures exercise separate consent for a name, appearance, following and crossing. The two-origin browser test uses pre-paired local sessions. These are experimental examples. Public sign-in, a shared multiplayer service and switching a live visit between devices remain future work.

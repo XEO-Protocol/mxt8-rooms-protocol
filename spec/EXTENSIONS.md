@@ -7,6 +7,8 @@ Examples of proposed MXT8 namespaces:
 | Capability | Purpose | Requirement to connect |
 | --- | --- | --- |
 | [`org.mxt8.controls`](CONTROLS.md) | Familiar actions, editable device bindings and contextual prompts | Optional major 1 draft. Local input only. |
+| [`org.mxt8.chat`](CHAT.md) | A shared conversation in one space or personal room, with optional speech bubbles and a history drawer | Optional major 1 proposal. Host decides delivery. |
+| [`org.mxt8.roommate`](../rfcs/0001-roommate.md) | Private, owner-authorised assistant in a personal room | Optional major 1 proposal. No grant from a descriptor. |
 | `org.mxt8.visit-handoff` | Scoped authenticated web visit | Only for connected-web mode |
 | `org.mxt8.return` | Visit-bound return control | Part of the connected-web handshake |
 | `org.mxt8.portal-render` | Render a compatible live destination through a doorway | Optional; engine adapter required |

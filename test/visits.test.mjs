@@ -142,3 +142,28 @@ test('one shared gallery event, separate admission, isolated audience and indepe
     assert.equal(v.sky(), null);
   }
 });
+
+test('style requires an approved light, explicit permission, advertised support and fresh acceptance', () => {
+  const look = {version:fixtureLook.version,kind:'light',tint:'#ffb43d'};
+  const person = {look,style:'orbit',role:'guide',inbox:'never'};
+  const yes = {look:true,style:true}, fields = ['look','style'];
+  assert.deepEqual(project(person,{style:true},fields),{});
+  assert.deepEqual(project(person,{look:true},fields),{look});
+  assert.deepEqual(project(person,yes,['look']),{look});
+  assert.deepEqual(project({...person,style:'https://example.invalid/'},yes,fields),{look});
+  assert.deepEqual(project({...person,look:fixtureLook},yes,fields),{look:fixtureLook});
+  assert.deepEqual(project({...person,look:{...look,role:'guide'}},yes,fields),{});
+  const hosts=createHosts(), v=hosts.visitor(person);
+  hosts.policy.supported.push('style');
+  for (const [choice, expected] of [[yes,'orbit'],[{look:true},undefined],[{},undefined]]) {
+    const a=v.prepare(v.offer(),choice);
+    assert.equal(v.enter(a.id),'entered');
+    assert.equal(v.destination().style,expected);
+    assert.equal(v.destination().role,undefined);
+    assert.equal(v.end(a.id),'returned');
+  }
+  const a=v.prepare(v.offer(),yes);
+  hosts.policy.supported=['look'];
+  assert.equal(v.enter(a.id),'entered');
+  assert.equal(v.destination().style,undefined);
+});

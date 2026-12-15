@@ -1,5 +1,7 @@
 # Familiar controls for independent worlds
 
+[Try the optional Avatar SDK integration](AVATAR-SDK.md) with the two local preview checkouts.
+
 **Optional draft · `org.mxt8.controls` major 1.** A visitor should be able to walk from an exhibition to an arcade and still know how to move, look, interact and leave. Creators keep their own engines, physics and game actions. A shop can skip jumping. A driving game can add steering and braking. A world with only a link or its own controls still connects.
 
 Advertise the profile only for a world that implements it. Add this entry to the existing `capabilities` array, as in the [game template](../examples/game-world.json).

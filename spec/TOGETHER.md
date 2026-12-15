@@ -1,5 +1,7 @@
 # Guided travel between friends
 
+[Try the optional Avatar SDK integration](AVATAR-SDK.md) with the two local preview checkouts.
+
 **Local prototype · W04–W06.** One visitor offers a hand to another nearby visitor. Accepting lets the named lead steer the group. Everyone keeps their own view, identity, decisions and immediate exit. Each destination requires a separate decision. A direct HTTPS door works for an individual as usual.
 
 For an owner and a designed character see [travelling Roommates](COMPANIONS.md). Reuse the formation and path. Keep every person’s invitation, identity and release controls separate.

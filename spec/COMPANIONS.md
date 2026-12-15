@@ -1,5 +1,7 @@
 # Take your Roommate with you
 
+[Try the optional Avatar SDK integration](AVATAR-SDK.md) with the two local preview checkouts.
+
 **Optional proposal · `org.mxt8.companion` major 1 · offline example**
 
 You design a character at home. Choose **Come with me**. It bobs along at your side, tucks behind you at a narrow door, then comes back alongside once you are both clear. In a gallery the resident guide still answers for the gallery. Your companion can come even if both of you have chat switched off.

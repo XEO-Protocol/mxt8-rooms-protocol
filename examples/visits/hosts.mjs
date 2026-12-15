@@ -25,6 +25,8 @@ export function project(person, choice, supported) {
   if (supported.includes('look') && choice.look === true) {
     const look = valid(person.look);
     if (look) share.look = look;
+    if (look?.kind === 'light' && choice.style === true && supported.includes('style') &&
+        ['pearl', 'orbit'].includes(person.style)) share.style = person.style;
   }
   return share;
 }
@@ -51,7 +53,7 @@ function gallery(policy, now) {
     reserve(id, visitor, to, share) {
       if (reservations.has(id) || occupants.has(visitor)) return { outcome: 'conflict' };
       const ticket = randomUUID(), until = now() + 30000;
-      const attempt = { visitor, to: { ...to }, share: project(share, { name: true, look: true }, policy.supported),
+      const attempt = { visitor, to: { ...to }, share: project(share, { name: true, look: true, style: true }, policy.supported),
         until, ticket, outcome: 'ready' };
       const outcome = check(attempt, visitor, to);
       reservations.set(id, attempt);
@@ -65,8 +67,9 @@ function gallery(policy, now) {
       if (outcome === 'invalid') return outcome;
       if (outcome !== 'ready') return retire(reservation, outcome);
       if (occupants.has(visitor)) return retire(reservation, 'conflict');
-      const share = project(reservation.share, { name: true, look: true }, policy.supported);
-      occupants.set(visitor, { id, landing: to.arrival, name: share.name ?? 'Guest', look: share.look ?? fallback });
+      const share = project(reservation.share, { name: true, look: true, style: true }, policy.supported);
+      occupants.set(visitor, { id, landing: to.arrival, name: share.name ?? 'Guest', look: share.look ?? fallback,
+        ...(share.style ? {style: share.style} : {}) });
       return retire(reservation, 'entered');
     },
     cancel(id) {

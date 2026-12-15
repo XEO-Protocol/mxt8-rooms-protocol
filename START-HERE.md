@@ -1,5 +1,7 @@
 # Connect your own virtual place
 
+**[Avatar SDK preview](spec/AVATAR-SDK.md)** · Connect a Pearl or Orbit, render handholds and show a companion with permission. Includes a local integration check.
+
 Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-rooms-protocol) and the following prompt.
 
 > Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. For walkable worlds read spec/CONTROLS.md and offer the familiar editable controls where they fit. Keep existing gameplay and tell me about any differences. Give my world one retargetable exit and let me choose White glow, Deep space, Summer liquid glass, Garage green or my own departure effect. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.

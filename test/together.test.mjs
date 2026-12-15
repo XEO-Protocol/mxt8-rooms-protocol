@@ -174,3 +174,26 @@ test('a right-angle turn follows the lead path with bounded movement on stops an
   }
   move(-1,0,4);
 });
+
+test('SDK selections keep Orbit and their tint through a pair, a line, the sill and release', () => {
+  const lane = createLane();
+  const honey = {version:look.version,kind:'light',tint:'#ffb43d'};
+  const a = lane.connect({look}), b = lane.connect({look:honey,style:'orbit'}), c = lane.connect({look,style:'orbit'});
+  const bodies = () => a.view().bodies;
+  join(a,b);
+  for (const narrow of [false, true, false]) {
+    settle(lane,narrow);
+    assert.equal(bodies()[1].light,'orbit');
+    assert.deepEqual(bodies()[1].look,honey);
+  }
+  join(a,c);
+  settle(lane);
+  assert.deepEqual(bodies().map(p=>p.light),[null,'orbit','orbit']);
+  b.letGo();
+  settle(lane);
+  assert.equal(bodies()[1].light,'orbit');
+  assert.deepEqual(bodies()[2].look,look);
+  assert.equal(bodies()[2].light,null);
+  c.letGo();
+  assert.equal(bodies().length,3);
+});

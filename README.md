@@ -1,5 +1,7 @@
 # MXT8 Rooms Protocol
 
+**[Avatar SDK preview](spec/AVATAR-SDK.md)** · Connect a Pearl or Orbit, render handholds and show a companion with permission. Includes a local integration check.
+
 A small connection standard for independent virtual places: personal rooms, galleries, businesses, exhibitions, games and experiences that have not been invented yet.
 
 The operator of each world chooses its host, content, visitor rules and moderation. Two operators can connect their worlds directly with ordinary HTTPS doors. MXT8 runs its own rooms and an optional [searchable directory](https://mxt8.app/places). To [list a place](https://mxt8.app/places/manage), verify your MXT8 account and prove control of the destination with a DNS record or a [website file on a supported host](pilot/README.md#verify-and-renew).

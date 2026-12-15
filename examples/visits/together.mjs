@@ -41,7 +41,9 @@ export function createLane({ now = () => performance.now(), clear = () => true }
         light: look.kind === 'light' ? p.light : null };
     });
   }
-  function connect({ look = fallback, light = 'pearl', x = 0, z = 0 } = {}) {
+  // Accept SDK selections and older lane snapshots. Never write the local
+  // presentation hint into the validated appearance, even during a formation.
+  function connect({ look = fallback, style, light = style, x = 0, z = 0 } = {}) {
     if (![x,z].every(Number.isFinite)) throw new Error('Invalid spawn');
     const p = { id: randomUUID(), x, z, light: light === 'orbit' ? 'orbit' : 'pearl', look: fallback };
     try { p.look = parse(JSON.stringify(look)); } catch { /* Local guest. */ }

@@ -19,3 +19,5 @@ Read README.md, START-HERE.md and spec/CORE.md first. This is a draft connection
 - Community contributions to the core follow maintainer review. Community projects belong in the separate catalogue, normally as links to their authors' repositories. Listing, automated checking, code review and official support are distinct states.
 - Report offline checks, interoperable runtime tests, live registration, publication and physical-device tests separately. Do not invent a deployed endpoint, npm command, working connector or blanket safety certification.
 - No private MXT8 code, customer records, assets, credentials or production configuration may be copied into either public candidate.
+
+For SDK integrations read [spec/AVATAR-SDK.md](spec/AVATAR-SDK.md). Run `node examples/visits/sdk-check.mjs` against a trusted neighbouring Avatar preview checkout. Keep the style hint separate from the portable profile and keep companion visibility private until explicitly shared in the current instance.

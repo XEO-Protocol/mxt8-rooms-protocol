@@ -8,4 +8,6 @@ The animated doorway code, procedural demo studios, White glow and Deep space st
 
 The optional RAD adapter is original MIT code. It works with a separately installed [Gaussian Splat Lite](https://github.com/WilliamLiu-1997/Gaussian-Splat-Lite) library. Follow the library’s licence and notices when distributing it. The repository includes no scanned room or bundled splat renderer. Verify and credit each capture separately.
 
+The [guest fixture validator](examples/visits/avatar.mjs) comes from the [MXT8 Avatar Protocol](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/293d94021785eaff7199d4b6b6955a4cc7d90e5e/avatar.mjs). Keep its [MIT notice](LICENSES/Avatar-MIT.txt) with copies.
+
 The grants cover the material authored for this repository. MXT8, Riley’s and other names and marks retain their respective ownership. Linked galleries, artworks, photographs, games, visitor data and third-party code remain subject to their owners’ terms. The Riley’s example contains a public destination URL and connection metadata. Third-party software distributed separately keeps its own licence.

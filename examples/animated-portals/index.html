@@ -14,7 +14,8 @@
     <h1>Animated doorways</h1>
     <div class="layout">
       <section class="stage" aria-label="Doorway preview">
-        <canvas aria-label="Three-dimensional doorway preview"></canvas>
+        <canvas tabindex="0" aria-label="Three-dimensional doorway preview"></canvas>
+        <button id="action" hidden></button>
         <div class="caption"><span id="world">Summer studio</span><span id="remaining" hidden></span></div>
       </section>
       <section class="controls" aria-label="Door controls" hidden>
@@ -29,12 +30,50 @@
         <button id="toggle" type="button">Open door</button>
         <button id="walk" type="button" disabled>Walk through</button>
         <a id="visit" target="_blank" rel="noopener noreferrer" hidden>Visit destination</a>
-        <small>In paired studios, hold W to walk through and S to step back. Use A or D to look past the frame.</small>
+        <button id="settings">Controls</button>
+        <small id="hint"></small>
         <p id="status" role="status" aria-live="polite"></p>
       </section>
     </div>
     <p><a id="sizes" href="?bubble=1">Try Bubble with two different door sizes</a></p>
     <p id="fallback">A direct doorway is also available. <a href="https://www.rileys.art/beta-gallery/?gallery=national" target="_blank" rel="noopener noreferrer">Visit Riley’s Room 32</a> · <a href="https://bfcm.shopify.com/skate" target="_blank" rel="noopener noreferrer">Visit Shopify Skate</a></p>
+    <dialog id="routes" aria-labelledby="route-title">
+      <h2 id="route-title">Departures</h2>
+      <p>Pick a destination to open the door. External sites need a separate visit.</p>
+      <div id="routes-list"></div>
+      <button data-close>Back</button>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="controls-title">
+      <h2 id="controls-title">Controls</h2>
+      <p id="guide"></p>
+      <p>Walk up to a door and face it to interact. Look away to jump. Drag to look or use both halves of the screen on touch.</p>
+      <details><summary>Play on a bigger screen</summary>
+        <p>Open the world on your computer. Use a monitor or connect the computer to a TV with HDMI. Pair your controller with the computer, focus the preview and move a stick. Opening the link on another device starts a new visit.</p>
+      </details>
+      <form id="options">
+        <div class="fields">
+          <label>Button labels<select name="labels"><option value="xbox">Xbox</option><option value="playstation">PlayStation</option></select></label>
+          <label>Sprint<select name="sprint"><option value="both">Click or hold</option><option value="hold">Hold only</option><option value="toggle">Toggle only</option></select></label>
+          <label>Look speed <output id="speed"></output><input name="sensitivity" type="range" min=".25" max="3" step=".05"></label>
+          <label>Stick dead zone <output id="zone"></output><input name="deadzone" type="range" min="0" max=".5" step=".01"></label>
+        </div>
+        <div class="fields check">
+          <label><input name="invertY" type="checkbox">Invert look Y</label>
+          <label><input name="leftHanded" type="checkbox">Swap sticks &amp; touch sides</label>
+          <label><input name="reducedMotion" type="checkbox">Reduce motion</label>
+          <label><input id="remember" type="checkbox">Remember on this site</label>
+        </div>
+        <details><summary>Edit buttons and keys</summary>
+          <p>Choosing an occupied button swaps the two actions.</p>
+          <div class="fields" id="bindings"></div>
+        </details>
+        <div class="fields actions">
+          <button type="button" id="reset">Restore defaults</button>
+          <button id="apply">Apply</button>
+        </div>
+        <button type="button" data-close>Cancel</button>
+      </form>
+    </dialog>
   </main>
   <script type="module">
     import('./app.mjs').catch(error => {

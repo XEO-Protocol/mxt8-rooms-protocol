@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 const base = new URL('../../', import.meta.url);
 const entry = '/examples/animated-portals/';
 const allowed = new Map([
-  ...['index.html', 'style.css', 'app.mjs', 'studios.mjs', 'copper-rings.mjs'].map(name => [entry + name, entry + name]),
+  ...['index.html', 'style.css', 'app.mjs', 'controls.mjs', 'studios.mjs', 'copper-rings.mjs'].map(name => [entry + name, entry + name]),
   [entry + 'vendor/three.module.js', '/node_modules/three/build/three.module.js'],
   [entry + 'vendor/three.core.js', '/node_modules/three/build/three.core.js'],
-  ...['/examples/rileys-room-32.json', '/runtime/descriptor.mjs', '/runtime/schema.generated.mjs',
+  ...['/controls/profile.mjs', '/controls/input.mjs', '/examples/rileys-room-32.json', '/runtime/descriptor.mjs', '/runtime/schema.generated.mjs',
     '/portals/doorway.mjs', '/portals/aperture.mjs', '/portals/walkthrough.mjs', '/portals/portal-math.mjs', '/portals/portal-sequence.mjs',
     ...['styles', 'bubble', 'bubble-styles', 'preview-crop', 'paired-camera', 'renderer', 'portal-bloom', 'portal-energy-state', 'portal-energy', 'liquid-portal',
       'garage-portal-style', 'garage-green-portal'].map(name => '/portals/three/' + name + '.mjs')].map(path => [path, path]),

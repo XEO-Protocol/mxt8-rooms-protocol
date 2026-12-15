@@ -9,5 +9,5 @@
     "mode": "external-web",
     "url": "https://play.example.org/arcade/#lobby"
   },
-  "capabilities": []
+  "capabilities": [{ "id": "org.mxt8.controls", "major": 1, "required": false }]
 }

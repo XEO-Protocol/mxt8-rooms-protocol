@@ -9,6 +9,10 @@ The world the visitor is **leaving** chooses the portal they see. Summer can sen
 
 </details>
 
+## Move, choose and cross
+
+The studios use the [shared controls profile](../spec/CONTROLS.md). Run `npm run portals` and open [the preview](http://127.0.0.1:4180/examples/animated-portals/). Use the left stick or W to approach. A switches from jump to choosing a destination when the door is in reach and in view. Press A again to choose in the menu. Let go while the door opens. Press again when **Walk through** appears. Use **Controls** to edit the mapping. On touch, use the two halves of the canvas or the visible door controls. External links always require a separate visit.
+
 ## Match openings of different sizes
 
 The [Bubble creator guide](BUBBLE.md) includes a live unequal-door example, an offline fit check, a cropped Three.js view and an optional Gaussian splat adapter. Use [the measurement profile](../spec/APERTURES.md) to implement the same agreement in a different engine.

@@ -26,3 +26,31 @@ a { color: #205040; }
   canvas { aspect-ratio: 1.28; }
   .controls { gap: .35rem; }
 }
+
+canvas { touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+canvas:focus-visible { outline-offset: -4px; }
+#action { position: absolute; right: .9rem; bottom: .75rem; width: auto; max-width: 60%; padding: .5rem .8rem; color: white; background: #15392ff2; border: 1px solid #ffffff69; font-size: .92rem; }
+#action span { display: inline-block; border: 1px solid #ffffff80; padding: 0 .35rem; min-width: 1.5rem; font-size: .85rem; line-height: 1.4rem; font-weight: 650; border-radius: .26rem; }
+#action .pad-label { border-radius: 2rem; background: #daf7de; color: #15392f; }
+#action:disabled { opacity: 1; background: #282d29db; }
+dialog { width: min(31rem, 96vw); border: 0; border-radius: .65rem; padding: 1.35rem; color: inherit; background: #faf8f3; }
+dialog::backdrop { background: #1018119c; }
+dialog h2 { margin: 0; font: 2rem Georgia, serif; letter-spacing: -.03em; }
+dialog p { font-size: .9rem; }
+dialog button { margin-top: .55rem; }
+dialog :focus { outline: 3px solid #a84619; outline-offset: 1px; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.fields label { margin: 0; }
+.fields :is(input,select) { margin-top: .25rem; accent-color: #244c40; }
+.check { margin: .5rem 0 1rem; }
+.check label { display: flex; align-items: center; gap: .4rem; cursor: pointer; }
+.check input { margin: 0; width: 1.15rem; height: 1.15rem; min-height: 0; flex-shrink: 0; }
+#apply, #routes-list button:first-child { background: #244c40; color: white; }
+details { margin: .85rem 0 .4rem; }
+summary { font-weight: 650; cursor: pointer; }
+@media (max-width: 700px) {
+  .caption { top: .65rem; left: .65rem; bottom: auto; }
+  #action { right: .65rem; bottom: .65rem; max-width: 90%; }
+  dialog { padding: 1rem; }
+}

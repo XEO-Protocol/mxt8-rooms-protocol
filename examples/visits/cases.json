@@ -1,0 +1,14 @@
+[
+  { "case": "Guest by default", "choice": {}, "outcome": "entered", "name": "Guest", "look": "light" },
+  { "case": "Name only", "choice": { "name": true }, "outcome": "entered", "name": "Sam", "look": "light" },
+  { "case": "Look only", "choice": { "look": true }, "outcome": "entered", "name": "Guest", "look": "figure" },
+  { "case": "Both", "choice": { "name": true, "look": true }, "outcome": "entered", "name": "Sam", "look": "figure" },
+  { "case": "Optional look unavailable", "choice": { "look": true }, "policy": { "supported": ["name"] }, "outcome": "entered", "name": "Guest", "look": "light" },
+  { "case": "Entry refused", "choice": {}, "policy": { "admit": false }, "outcome": "denied" },
+  { "case": "No safe landing", "choice": {}, "policy": { "safe": false }, "outcome": "denied" },
+  { "case": "Still loading", "choice": {}, "policy": { "ready": false }, "outcome": "denied" },
+  { "case": "Cancelled by guest", "choice": {}, "interrupt": "cancel", "outcome": "cancelled" },
+  { "case": "Admission withdrawn", "choice": {}, "interrupt": "refuse", "outcome": "denied" },
+  { "case": "Revision changed", "choice": {}, "interrupt": "update", "outcome": "stale" },
+  { "case": "No longer in time", "choice": {}, "interrupt": "expire", "outcome": "expired" }
+]

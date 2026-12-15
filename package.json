@@ -1,6 +1,6 @@
 {
   "name": "@mxt8/rooms-protocol-draft",
-  "version": "0.1.0-draft.5",
+  "version": "0.1.0-draft.6",
   "private": true,
   "description": "Connection descriptors and a working external doorway for independent MXT8 places.",
   "type": "module",
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "test:browser": "node --test test/browser/creator.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 test/browser/*.test.mjs",
     "pilot": "node pilot/server.mjs",
     "portals": "node examples/animated-portals/serve.mjs",
     "place": "node pilot/manage.mjs",

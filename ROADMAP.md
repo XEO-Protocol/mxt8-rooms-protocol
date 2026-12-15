@@ -19,6 +19,18 @@ The link pilot can progress without merging every spatial editor or finishing th
 
 The standalone registry runs locally. MXT8 operates a [live directory and creator dashboard](https://mxt8.app/places) with account-bound registration, DNS or supported website file verification, link-only or public publication, renewal, withdrawal and listing reports. Direct HTTPS travel works between independent hosts. The Summer room lets a visitor set its entrance to an external world. Broader interoperability and delegated agent access are subsequent milestones. See [the pilot guide](pilot/README.md).
 
+## Builder priorities · 15 December 2026
+
+| Order | Implementation and evidence | Next check |
+| --- | --- | --- |
+| Controls | [Editable defaults](spec/CONTROLS.md), studio example, keyboard, emulated touch and gamepad tests | Physical controller on a desktop and TV, real touch devices and a second world adapter |
+| W01 | Direct links and optional listing pilot | Observe an independent creator verifying and withdrawing their own test place |
+| W02–03 | [Guest decision and return](spec/GUEST-VISITS.md) with two local origins, independent session state and a simulated private channel | Independent servers, durable recovery and real session binding |
+| W04–06 | [Pairs, follower lights and per-person passage](spec/TOGETHER.md) in local fixtures | Integrate the host movement and collision adapters, rehearse turns, reversals, interruption and release |
+| W07 | Simulated rain shared in one test instance with a second instance isolated | Two people, then three, on separate devices and networks. Verify a shared action and independent recovery |
+
+The controls and guest fixtures do not change the public directory, enable account delegation or give a connected site any additional authority.
+
 ## First acceptance scenario
 
 A gallery built outside MXT8 registers an owned HTTPS location. A visitor selects its portal, sees the origin and opens the gallery. It has no shelves, corkboard or shared personal-room controllers. The visitor can return to MXT8. A business venue and a personal room repeat the same connection through different codebases.

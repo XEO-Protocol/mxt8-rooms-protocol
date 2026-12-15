@@ -70,6 +70,8 @@ Mutation requests require an idempotency key scoped to principal, operation and 
 
 ## Visit and return
 
+The [guest agreement](GUEST-VISITS.md) exercises this lifecycle in local fixtures. The [controls profile](CONTROLS.md) handles input on each device. Input settings, party membership and visit authority are separate. The core descriptor version is unchanged.
+
 `discovered → resolving → authorised → preparing → ready → entered → ended`
 
 Alternate outcomes include denied, incompatible, unavailable, cancelled, expired and revoked. “Ready” does not mean an animation has finished; the chosen adapter must be capable of accepting the visitor.

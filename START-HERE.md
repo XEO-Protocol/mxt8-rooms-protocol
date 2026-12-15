@@ -2,7 +2,7 @@
 
 Give your agent the [official repository](https://github.com/XEO-Protocol/mxt8-rooms-protocol) and the following prompt.
 
-> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. Give my world one retargetable exit and let me choose White glow, Deep space, Summer liquid glass, Garage green or my own departure effect. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
+> Read README.md, AGENTS.md, spec/CORE.md and portals/README.md. Help me connect my virtual place. Preserve my engine and interactions. For walkable worlds read spec/CONTROLS.md and offer the familiar editable controls where they fit. Keep existing gameplay and tell me about any differences. Give my world one retargetable exit and let me choose White glow, Deep space, Summer liquid glass, Garage green or my own departure effect. Prepare an external-web descriptor and check it with validate --direct. Keep a direct HTTPS link available. If I want an MXT8 listing, take me to the creator dashboard to sign in, verify my destination and choose who can discover it. Test travel through the actual door and report whether my listing is published. I’ll enter account credentials on MXT8.
 
 For walk-through travel, read [the two-way doorway contract](spec/WALKTHROUGH.md). Match both clear openings and test W into the other studio and S back before the same countdown expires. Keep a normal HTTPS option for independent sites.
 
@@ -11,6 +11,10 @@ For walk-through travel, read [the two-way doorway contract](spec/WALKTHROUGH.md
 For different door sizes, give your agent the [Bubble guide](portals/BUBBLE.md) and [measurement profile](spec/APERTURES.md). Exchange one JSON measurement per end. Run `node bin/mxt8-aperture.mjs examples/apertures/arch.json examples/apertures/studio.json` with the examples first and then your own files. A match confirms the dimensions only. The operators separately agree how to admit visitors, show the live view and handle return travel.
 
 For the working portal code, start with [Build an animated departure portal](portals/README.md). Run `npm ci --ignore-scripts` and `npm run portals` to try both directions. The guide covers adapting an existing door, designing your own effect and visiting an independently hosted world.
+
+## Add familiar controls
+
+Start with the [mapping and integration example](spec/CONTROLS.md), then open the [studio adapter](examples/animated-portals/controls.mjs). Try Jump, Choose destination, Walk through, Back, a remap and disconnect. Keep the same prompt for the action that actually runs. Use the [guest tests](spec/GUEST-VISITS.md) and [guided travel examples](spec/TOGETHER.md) only in an isolated test environment. An ordinary direct door sends no visitor profile.
 
 ## Make a direct door
 

@@ -8,6 +8,8 @@ import { worldPoint, localPoint } from '../../portals/portal-math.mjs';
 import { createPortalRenderer, mountDoor } from '../../portals/three/renderer.mjs';
 import { summerLiquid, garageGreen } from '../../portals/three/styles.mjs';
 import { copperRings } from './copper-rings.mjs';
+import { createJump } from '../../controls/input.mjs';
+import { connectControls } from './controls.mjs';
 import { createStudio } from './studios.mjs';
 
 const element = id => document.getElementById(id);
@@ -72,31 +74,54 @@ let travel = null;
 let pose;
 let lastStatus, lifetime, secondsLeft;
 const counter = element('remaining');
-const keys = new Set();
-function input(event) {
-  if (event.type === 'keyup') { keys.delete(event.code); return; }
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('select,input,textarea') ||
-      !['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(event.code) || travel || door.destination?.kind !== 'scene') return;
-  keys.add(event.code);
-  event.preventDefault();
-}
-window.addEventListener('keydown', input);
-window.addEventListener('keyup', input);
-window.addEventListener('blur', () => keys.clear());
+const jump = createJump();
+let height = 0, pitch = 0, revision = 0, inReach = false;
+const controls = connectControls(canvas, context, act);
 
+function context() {
+  const local = localPoint(pose, here().frame);
+  const delta = pose.yaw - here().frame.yaw;
+  const distance = Math.hypot(local.x, local.z);
+  inReach = distance <= (inReach ? 2.4 : 2.3);
+  // The studio lane has clear sight. Check the actual walls in a furnished room.
+  const facing = local.z > 0 && Math.abs(pitch) < .40 && Math.cos(delta) > .6 &&
+    Math.abs(local.x - local.z * Math.tan(delta)) <= here().frame.width / 2;
+  const state = !door.destination ? 'blocked' : door.closed ? 'closed' : door.visitURL ? 'link' :
+    door.ready ? (canCross(lifetime, performance.now()) ? 'ready' : 'blocked') : door.opening ? 'opening' : 'blocked';
+  return { paused: !!travel, grounded: jump.grounded, target: {
+    id: current + ':' + revision, distance, reach: 2.4, facing: inReach && facing, visible: true, state,
+  } };
+}
+function act(action, choice) {
+  if (action === 'back') {
+    if (travel) { travel = null; faceDoor(); }
+    if (door.opening) close();
+    return;
+  }
+  if (travel) return;
+  if (action === 'jump') jump.start(here().frame.height - 1.65);
+  else if (action === 'review' && door.visitURL) visit.focus();
+  else if (action === 'cross') walk.click();
+  else if (action === 'open' && door.closed) {
+    destination.value = choice;
+    choose();
+    if (door.destination) toggle.click();
+  }
+}
 
 function inFrame(z, frame) {
   return { ...worldPoint({ x: 0, y: 1.40 - frame.height/2, z }, frame), yaw: frame.yaw };
 }
 function setCamera() {
-  camera.position.set(pose.x, pose.y, pose.z);
-  camera.rotation.set(0, pose.yaw, 0, 'YXZ');
+  camera.position.set(pose.x, pose.y + height, pose.z);
+  camera.rotation.set(pitch, pose.yaw, 0, 'YXZ');
 }
 function faceDoor() {
   pose = inFrame(3.25, here().frame);
   setCamera();
 }
 function choose() {
+  revision++;
   element('custom').hidden = destination.value !== 'custom';
   if (destination.value === 'custom') {
     // Normalize the ordinary trailing slash, then use exactly the same descriptor checks as any other link.
@@ -151,14 +176,15 @@ function close() {
   lifetime = null;
   secondsLeft = undefined;
   counter.hidden = true;
-  keys.clear();
+  controls.reset();
   door.close();
   sync();
 }
 toggle.onclick = () => { if (door.opening) close(); else { door.open(); sync(); } };
 walk.onclick = () => {
-  if (door.ready && door.destination.kind === 'scene' && !travel && canCross(lifetime, performance.now())) {
-    keys.clear();
+  if (jump.grounded && door.ready && door.destination.kind === 'scene' && !travel && canCross(lifetime, performance.now())) {
+    controls.reset();
+    pitch = 0;
     travel = { stage: 'depart', elapsed: 0, start: { ...pose } };
     sync();
   }
@@ -166,28 +192,37 @@ walk.onclick = () => {
 
 // The example has a straight, unobstructed lane. Real rooms must also
 // validate the landing and the rest of the segment against their floor plan.
-function walkLane(seconds, now) {
-  if (travel || !keys.size || door.destination?.kind !== 'scene') return;
+function walkLane(seconds, now, frame) {
+  if (travel || frame.paused) return;
+  const dt = Math.min(.1, seconds);
+  height = jump.step(dt);
+  pose.yaw -= frame.look[0] * dt * 2;
+  pitch = THREE.MathUtils.clamp(pitch - frame.look[1] * dt * 1.5, -.95, .95);
   const f = here().frame;
-  const speed = seconds * 2;
-  const dz = (Number(keys.has('KeyS')) - Number(keys.has('KeyW'))) * speed;
-  const dx = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) * speed;
+  const speed = dt * (frame.sprint ? 6 : 2);
+  const dz = frame.move[1] * speed;
+  const dx = frame.move[0] * speed;
   const next = { ...pose, x: pose.x + dx * Math.cos(pose.yaw) + dz * Math.sin(pose.yaw),
     z: pose.z - dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw) };
-  const pair = here().pair ?? pairOpenings(f, worlds[door.destination.key].frame);
+  const pair = here().pair ?? pairOpenings(f, worlds[other()].frame);
   const local = localPoint(next, f);
   const halfLane = pair.source.width / 2 - pair.radius;
   local.x = THREE.MathUtils.clamp(local.x, -halfLane, halfLane);
   local.z = Math.min(3.5, local.z);
   Object.assign(next, worldPoint(local, f));
-  const mapped = door.ready && canCross(lifetime, now) && stepThrough(pose, next, pair);
+  const passable = jump.grounded && door.destination?.kind === 'scene' && door.ready && canCross(lifetime, now);
+  const mapped = passable && stepThrough(pose, next, pair);
   if (mapped) {
     current = door.destination.key;
     door.reverseScene();
     pose = mapped;
     if (local.z > -.003) Object.assign(pose, worldPoint({ ...localPoint(pose, here().frame), z: .003 }, here().frame));
     sync();
-  } else if (local.z >= (door.ready ? 0 : Math.min(.22, localPoint(pose, f).z))) pose = next;
+  } else {
+    const minimum = passable ? .003 : Math.min(.22, localPoint(pose, f).z);
+    if (local.z < minimum) Object.assign(next, worldPoint({ ...local, z: minimum }, f));
+    pose = next;
+  }
   setCamera();
 }
 
@@ -220,7 +255,7 @@ function move(seconds, reduced) {
       travel = null;
       pose.yaw = here().frame.yaw;
       sync();
-      toggle.focus({ preventScroll: true });
+      canvas.focus({ preventScroll: true });
     }
   }
   setCamera();
@@ -237,14 +272,15 @@ let previousTime;
 renderer.setAnimationLoop(time => {
   const seconds = previousTime === undefined ? 0 : Math.max(0, (time - previousTime) / 1000);
   previousTime = time;
-  const reduced = motionPreference.matches;
+  const frame = controls.sample();
+  const reduced = motionPreference.matches || frame.reduced;
   const now = performance.now();
   if (lifetime && !canCross(lifetime, now)) {
-    if (travel?.stage === 'depart') travel = null;
+    if (travel?.stage === 'depart') { travel = null; faceDoor(); }
     close();
   }
   move(seconds, reduced);
-  walkLane(seconds, now);
+  walkLane(seconds, now, frame);
   const wasReady = door.ready, wasClosed = door.closed;
   const progress = door.step(seconds, reduced);
   if (door.ready && !lifetime && door.destination.kind === 'scene') {
@@ -266,6 +302,8 @@ renderer.setAnimationLoop(time => {
   const state = source.update(progress, seconds, !reduced);
   graphics.render(source, camera, state, remote);
   if (door.ready !== wasReady || door.closed !== wasClosed) sync();
+  walk.disabled = !door.ready || !!travel || !jump.grounded;
+  controls.paint(frame);
 });
 document.addEventListener('visibilitychange', () => { previousTime = undefined; });
 window.addEventListener('pagehide', event => {

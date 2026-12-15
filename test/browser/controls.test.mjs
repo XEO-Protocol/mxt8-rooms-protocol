@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { chromium } from 'playwright-core';
+
+test('studio controls work with a simulated standard pad, keyboard and touch', { timeout: 90000 }, async t => {
+  const server = spawn(process.execPath, ['examples/animated-portals/serve.mjs'], { env: { ...process.env, PORT: '0' } });
+  t.after(() => server.kill());
+  const [message] = await once(server.stdout, 'data');
+  const start = new URL(message.toString().split(' ')[2].trim());
+  const browser = await chromium.launch({
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+    args: ['--enable-unsafe-swiftshader'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 960, height: 740 } });
+  const errors = [], remote = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (new URL(request.url()).origin !== start.origin) remote.push(request.url()); });
+  page.setDefaultTimeout(12000);
+  const wait = (selector, text) => page.waitForFunction(([s, str]) => document.querySelector(s).textContent.includes(str), [selector, text]);
+  const prompt = text => wait('#action', text);
+  const frames = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const pad = async (buttons = [], axes = []) => {
+    await page.evaluate(([buttons, axes]) => {
+      window.pad = { mapping: 'standard', connected: true, index: 0, axes,
+        buttons: Array.from({ length: 16 }, (_, n) => ({ pressed: buttons.includes(n) })) };
+    }, [buttons, axes]);
+    await frames();
+  };
+  await page.addInitScript(() => {
+    navigator.getGamepads = () => [window.pad];
+    const clock = performance.now.bind(performance);
+    performance.now = () => clock() + (window.offset || 0);
+  });
+  await page.goto(start.href);
+  await page.locator('#action').waitFor();
+  await pad();
+  await prompt('A · Jump');
+  await pad([0]);
+  await prompt('Landing');
+  await prompt('A · Jump');
+  await pad();
+  await pad([], [0,-1]);
+  await prompt('Choose destination');
+  await pad([], [0,0,0,1]);
+  await prompt('A · Jump');
+  await pad([], [0,0,0,-1]);
+  await prompt('Choose destination');
+  await pad();
+  await pad([0]);
+  await page.locator('#routes').waitFor();
+  await frames();
+  assert.equal(await page.locator('#toggle').innerText(), 'Open door');
+  await pad();
+  await pad([0]);
+  await prompt('Opening');
+  await prompt('Walk through');
+  assert.equal(await page.locator('#world').innerText(), 'Summer studio');
+  await pad();
+  await pad([0]);
+  await wait('#world', 'Garage');
+  await pad();
+  await prompt('A · Jump');
+  await page.keyboard.down('w');
+  await wait('#world', 'Summer');
+  await page.keyboard.up('w');
+  await page.keyboard.down('s');
+  await wait('#world', 'Garage');
+  await page.keyboard.up('s');
+  assert.equal(await page.locator('#remaining').isVisible(), true);
+
+  await pad([9]);
+  await page.locator('#preferences').waitFor();
+  await pad();
+  await pad([1]);
+  await page.locator('#preferences').waitFor({state:'hidden'});
+  await pad();
+  await page.click('#settings');
+  await page.selectOption('[name=labels]', 'playstation');
+  await page.getByText('Edit buttons and keys').click();
+  await page.selectOption('[data-action=primary]', '2');
+  await page.selectOption('[data-action=jump]', 'KeyJ');
+  await page.check('#remember');
+  await page.click('#apply');
+  await prompt('Square');
+  await page.reload();
+  await pad();
+  await prompt('Square · Jump');
+  // Expire the original window while the remapped primary button is down.
+  await page.click('#toggle');
+  await pad([], [0,-1]);
+  await prompt('Opening');
+  await pad([2]);
+  await prompt('Square · Walk through');
+  await page.evaluate(() => { window.offset = 61000; });
+  await prompt('Square · Choose destination');
+  assert.equal(await page.locator('#world').innerText(), 'Summer studio');
+  assert.equal(await page.locator('#routes').isVisible(), false);
+  await pad();
+  await pad([], [0,1]);
+  await prompt('Square · Jump');
+  await pad();
+  await pad([0]);
+  assert.equal(await page.locator('#action').textContent(), 'Square · Jump');
+  await pad();
+  await pad([2]);
+  await prompt('Landing');
+  await page.evaluate(() => { window.pad = null; });
+  await prompt('J · Jump');
+  await page.keyboard.press('j');
+  await prompt('Landing');
+  await prompt('J · Jump');
+  await page.keyboard.press('p');
+  await page.getByRole('button', { name: 'Shopify Skate' }).click();
+  await page.waitForFunction(() => document.getElementById('visit').hasAttribute('href'));
+  assert.equal(await page.locator('#visit').getAttribute('href'), 'https://bfcm.shopify.com/skate');
+  assert.equal(await page.locator('#visit').getAttribute('rel'), 'noopener noreferrer');
+  assert.deepEqual(remote, []);
+  assert.deepEqual(errors, []);
+
+  const phone = await browser.newPage({ viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  phone.on('pageerror', e => errors.push(e.message));
+  await phone.goto(start.href + '?bubble=1');
+  await phone.locator('#action').waitFor();
+  assert.equal(await phone.locator('#action').innerText(), 'Jump');
+  assert.match(await phone.locator('#hint').innerText(), /Left side to move/);
+  await phone.locator('#action').tap();
+  await phone.getByRole('button', {name: 'Landing…'}).waitFor();
+  await phone.getByRole('button', {name: 'Jump'}).waitFor();
+  const touch = await phone.context().newCDPSession(phone);
+  const bounds = await phone.locator('canvas').boundingBox();
+  const x = Math.round(bounds.x + 50), y = Math.round(bounds.y + bounds.height * .65);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 70 }] });
+  await phone.getByRole('button', { name: 'Choose destination' }).waitFor();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await phone.tap('#toggle');
+  await phone.tap('#walk');
+  await phone.waitForFunction(() => document.querySelector('#world').textContent === 'Garage studio');
+  await phone.tap('#walk');
+  await phone.waitForFunction(() => document.querySelector('#world').textContent === 'Summer studio');
+  await phone.tap('#settings');
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    document.querySelector('dialog[open]').scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+});

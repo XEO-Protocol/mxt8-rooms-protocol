@@ -8,6 +8,16 @@ Give builders and their agents [START-HERE.md](START-HERE.md). The shared protoc
 
 Start with a [virtual shop](examples/virtual-shop.json), [game world](examples/game-world.json), [personal space](examples/personal-room.json), [business venue](examples/business-venue.json) or [gallery](examples/gallery.json). Replace the sample details and URL with your own. The `kind` field is open to other types of place.
 
+## Give visitors familiar controls
+
+Try the [optional shared controls](spec/CONTROLS.md) in the two-studio demo. **A jumps on open floor. Face a nearby door and A chooses a destination or walks through the ready opening.** Use the sticks to move and look, Y for Departures and B to back out. The Controls panel supports PlayStation labels, remapping, left-handed play and reduced motion. Visitors can use keyboard or touch instead.
+
+Builders can copy the [two small modules](controls/) into an existing project, change defaults and keep their own game actions. The [game template](examples/game-world.json) shows the optional declaration. A direct door still works without the extension.
+
+## Test visitor continuity locally
+
+Try [one guest visiting and returning](spec/GUEST-VISITS.md) and [travelling together](spec/TOGETHER.md). The test fixtures exercise separate consent for a name, appearance, following and crossing. The two-origin browser test uses pre-paired local sessions. These are experimental examples. Public sign-in, a shared multiplayer service and switching a live visit between devices remain future work.
+
 ## Connect different door sizes
 
 Try [Bubble with mismatched doors](portals/BUBBLE.md). Each operator measures their own doorway. The [optional geometry profile](spec/APERTURES.md) gives both builders the same visible opening and walking limits. A local animated surround fills the remaining space. Use the [offline checker](bin/mxt8-aperture.mjs) to compare measurements before integrating your engines. A [captured-room adapter](portals/three/rad-view.mjs) is available for Gaussian splat scenes.
@@ -65,7 +75,7 @@ node bin/mxt8-place.mjs direct-portal examples/game-world.json
 
 Use Node.js 22.13 or later. Five templates use reserved example domains. The [Riley’s fixture](examples/rileys-room-32.json) points to an existing public gallery. `validate --direct` checks descriptor shape, size, URL form and compatibility with today’s direct doors and directory. `validate` alone also accepts [proposed modes](examples/proposed/) and reports `directPortal` separately. These checks run offline. Verify control, publication and actual travel separately.
 
-With Chrome installed, `npm run test:browser` exercises the real creator forms on a local server with a simulated account and verification file. Set `CHROME_PATH` to use a particular Chromium executable.
+With Chrome installed, `npm run test:browser` checks the studio doors, simulated controller and touch input, two local guest origins and the creator forms with a simulated account and verification file. Set `CHROME_PATH` to use a particular Chromium executable.
 
 ## How this brings MXT8 together
 

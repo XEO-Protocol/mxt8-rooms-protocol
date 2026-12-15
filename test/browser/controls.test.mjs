@@ -88,13 +88,18 @@ test('studio controls work with a simulated standard pad, keyboard and touch', {
   await page.reload();
   await pad();
   await prompt('Square · Jump');
-  // Expire the original window while the remapped primary button is down.
+  // Cross the old one-minute boundary, then expire while the button stays down.
   await page.click('#toggle');
   await pad([], [0,-1]);
   await prompt('Opening');
   await pad([2]);
   await prompt('Square · Walk through');
-  await page.evaluate(() => { window.offset = 61000; });
+  await page.evaluate(() => {
+    window.offset = 61_000;
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  assert.equal(await page.locator('#action').textContent(), 'Square · Walk through');
+  await page.evaluate(() => { window.offset = 181_000; });
   await prompt('Square · Choose destination');
   assert.equal(await page.locator('#world').innerText(), 'Summer studio');
   assert.equal(await page.locator('#routes').isVisible(), false);

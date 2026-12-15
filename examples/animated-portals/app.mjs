@@ -284,7 +284,7 @@ renderer.setAnimationLoop(time => {
   const wasReady = door.ready, wasClosed = door.closed;
   const progress = door.step(seconds, reduced);
   if (door.ready && !lifetime && door.destination.kind === 'scene') {
-    lifetime = openingWindow(now, 0);
+    lifetime = openingWindow(now, 0, 180_000);
     counter.hidden = false;
   }
   if (lifetime) {

@@ -16,7 +16,7 @@ node bin/mxt8-aperture.mjs examples/apertures/arch.json examples/apertures/studi
 npm run portals
 ```
 
-Open [Bubble with unequal doors](http://127.0.0.1:4180/examples/animated-portals/?bubble=1). Summer has a 2.42 × 2.92 m door. Garage has a 1.32 × 2.28 m door. Look through the smaller arch, move sideways with A and D, hold W to enter and S to back out. Try **Walk through** twice on a touch screen. The opening lasts one minute after the four-second reveal. The timer continues on the other side. The [original studio example](http://127.0.0.1:4180/examples/animated-portals/) lets you change your departure effect.
+Open [Bubble with unequal doors](http://127.0.0.1:4180/examples/animated-portals/?bubble=1). Summer has a 2.42 × 2.92 m door. Garage has a 1.32 × 2.28 m door. Look through the smaller arch, move sideways with A and D, hold W to enter and S to back out. Try **Walk through** twice on a touch screen. The opening lasts three minutes after the four-second reveal. The timer continues on the other side. The [original studio example](http://127.0.0.1:4180/examples/animated-portals/) lets you change your departure effect.
 
 The sample studios are procedural. They need no scan, directory, account or GPU rental. They share a local renderer and simulate one visitor. For the browser regression, install Chrome or set `CHROME_PATH` to a compatible executable and run `node --test test/browser/portals.test.mjs`.
 
@@ -100,9 +100,15 @@ Call `draw` with a live destination only while the pair is authorised. Use the s
 
 For your own factory, inspect [bubble.mjs](three/bubble.mjs). Honour `frame`, `aperture`, the local mask, `viewRect` and reduced motion before declaring `apertureAware: true`. The host rejects an unmasked factory passed with `pair`. Full rectangular effects still work with `frame` alone. A world can choose a different departure effect from its neighbour when both honour the same agreed shape. Use the [shared preset format](https://github.com/XEO-Protocol/mxt8-avatar-protocol/blob/main/designs/PORTAL.md) only with reviewed local factories.
 
+### Keep the two views in step
+
+Capture the destination for each visible change of viewer pose, lens or viewport. Using the previous frame's texture with the new camera makes the room jump inside the doorway. Reduce the preview resolution if necessary. When the camera is still, a host may reuse a frame briefly while allowing moving visitors to update.
+
+Draw the first arrival frame with the same projection at the threshold. Include the return view if the visitor backs through. Preserve held input and release it on pointer up, cancellation or focus loss. A crossing still needs host approval. Keep background status polls from delaying that decision.
+
 ### Crop before rendering
 
-[preview-crop.mjs](three/preview-crop.mjs) projects the common rectangle and clips its edges at the near plane. It returns no target for a hidden rectangle. It adds four pixels of guard space where possible and rounds out to 32-pixel tiles. The destination pass uses that rectangle. The curved mask runs locally within it. This still renders some pixels in the curved corners.
+[preview-crop.mjs](three/preview-crop.mjs) projects the common rectangle and clips its edges at the near plane. It returns no target for a hidden rectangle. It adds four pixels of guard space where possible. Round the allocation size to 32-pixel tiles and slide that rectangle by whole pixels. This keeps the buffer stable while you sidestep. The destination pass uses that rectangle. The curved mask runs locally within it. This still renders some pixels in the curved corners.
 
 Apply the crop **after** the floor transform and oblique clip. Remap only X and Y and update the inverse projection. Use `(screenUV − viewRect.xy) / viewRect.zw` to sample the resulting texture. Keep a full-sized local reflection in its original coordinates. Passes for arbitrary custom effects without `viewRect` retain the original full-size behaviour. Expect the biggest saving for a small or partially visible portal, and almost none with the visitor's face in the opening. Count pixels, frame time, asset bytes and resident memory separately.
 

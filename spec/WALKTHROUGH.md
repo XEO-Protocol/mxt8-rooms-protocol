@@ -37,7 +37,7 @@ Builders can exchange the [optional aperture profile](APERTURES.md) for a rectan
 
 ## Shared life cycle
 
-The authority assigns an opening identifier, both endpoints, a ready time and an exclusive expiry on one clock. The example timing is four seconds to open and 60 seconds to travel. A receiving client must also have the scene ready. Late joiners use the remaining time. The authority may shorten the window on closure. Reopening creates a fresh identifier.
+The authority assigns an opening identifier, both endpoints, a ready time and an exclusive expiry on one clock. The host chooses the duration. The two-studio example allows three minutes after the four-second reveal. The timing helper retains its 60-second fallback for existing integrations. A receiving client must also have the scene ready. Late joiners use the remaining time. The authority may shorten the window on closure. Reopening creates a fresh identifier.
 
 A multiplayer host must check that each crossing or close refers to the current opening and an authorised participant on one of its sides. Process closing, expiry and transfer atomically. Reject stale, duplicate, premature and expired actions. Publish one room membership per visitor and reconcile lost acknowledgements before retrying. Show only permitted participants through an open pair. Warming a remote scene must never join it as a second visitor. Occupancy and shared presence require a separate host implementation.
 

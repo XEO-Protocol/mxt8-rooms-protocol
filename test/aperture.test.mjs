@@ -211,3 +211,25 @@ test('scan adapter rejects a descriptor URL, waits for a first draw and releases
   await assert.rejects(pending,/released/);
   assert.equal(scene.children.length,0);
 });
+
+test('sidestepping keeps one preview allocation while the screen crop follows the door', () => {
+  const eye = new PerspectiveCamera(61, 780/962, .01, 50);
+  const fit = createPreviewCrop();
+  const door = { x:0, y:1.2, z:0, yaw:0, width:1.51, height:2.4 };
+  const sizes = new Set(), positions = new Set();
+  for (let i=0; i<=72; i++) {
+    eye.position.set((i-36)/36,1.7,6.95);
+    eye.updateMatrixWorld();
+    const rect = fit(eye,door,780,962);
+    sizes.add(rect.width+'x'+rect.height);
+    positions.add(rect.x);
+    for (const edge of [-1,1]) {
+      const u = new Vector3(edge*door.width/2,door.y,door.z).project(eye).x*.5+.5;
+      assert.ok(u >= rect.x && u <= rect.x+rect.w);
+    }
+  }
+  assert.equal(sizes.size,1);
+  assert.ok(positions.size>50);
+  const rotated = fit(eye,door,440,330);
+  assert.ok(rotated.width<=440 && rotated.height<=330);
+});

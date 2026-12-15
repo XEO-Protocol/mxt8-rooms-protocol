@@ -5,6 +5,13 @@ import { Matrix4, Vector4 } from 'three';
 export function createPreviewCrop() {
   const corners = Array.from({ length: 4 }, () => new Vector4());
   const edge = new Vector4(), project = new Matrix4(), remap = new Matrix4();
+  let allocatedWidth = 0, allocatedHeight = 0;
+  // Fit the span independently of the origin. Keep a spare tile until
+  // the aperture shrinks enough to warrant replacing the render target.
+  function allocate(needed, maximum, last) {
+    const rounded = 32 * Math.ceil(needed / 32);
+    return Math.min(maximum, last >= needed && last <= rounded + 32 ? last : rounded);
+  }
   return function fit(camera, frame, width, height, pad = 4) {
     if (!(width > 0 && height > 0)) return null;
     project.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -33,11 +40,12 @@ export function createPreviewCrop() {
     left = Math.max(0, left); bottom = Math.max(0, bottom);
     right = Math.min(1, right); top = Math.min(1, top);
     if (!(right > left && top > bottom)) return null;
-    // Tile rounding keeps allocations stable as the eye moves past an edge.
-    const lo = (x, n) => Math.max(0, Math.floor((x * n - pad) / 32) * 32);
-    const hi = (x, n) => Math.min(n, Math.ceil((x * n + pad) / 32) * 32);
-    const x = lo(left, width), y = lo(bottom, height);
-    const w = hi(right, width) - x, h = hi(top, height) - y;
+    const w = allocate((right-left)*width + 2*pad, width, allocatedWidth);
+    const h = allocate((top-bottom)*height + 2*pad, height, allocatedHeight);
+    allocatedWidth = w;
+    allocatedHeight = h;
+    const x = Math.min(width-w, Math.max(0, Math.round((width*(left+right)-w)/2)));
+    const y = Math.min(height-h, Math.max(0, Math.round((height*(bottom+top)-h)/2)));
     const u = x / width, v = y / height, du = w / width, dv = h / height;
     return { x: u, y: v, w: du, h: dv, width: w, height: h, fullWidth: width, fullHeight: height,
       apply(remote) {

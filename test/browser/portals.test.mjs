@@ -33,6 +33,7 @@ test('originals and optional Bubble effects support reverse walking on one clock
     await page.waitForSelector('#walk:enabled');
     const time = () => page.evaluate(() => parseInt(document.querySelector('#remaining').textContent.match(/\d+/)[0]));
     const initial = await time();
+    assert.ok(initial > 170 && initial <= 180, 'three minutes from ready');
     const arrive = name => page.waitForFunction(w => document.querySelector('#world').textContent === w, name);
     await page.keyboard.down('w');
     await arrive('Garage studio');
